@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ENV: local
+      ENV: test
       API_KEYS: "***"
     steps:
       - name: Checkout
