@@ -66,7 +66,7 @@ def health() -> dict[str, str]:
 
 
 @app.get("/health/db")
-def health_db() -> dict[str, str] | JSONResponse:
+def health_db() -> JSONResponse:
     try:
         fetch_one("SELECT 1")
     except Exception:
@@ -75,7 +75,7 @@ def health_db() -> dict[str, str] | JSONResponse:
             status_code=503,
             content={"status": "error", "database": "unavailable"},
         )
-    return {"status": "ok", "database": "ok"}
+    return JSONResponse({"status": "ok", "database": "ok"})
 
 
 if __name__ == "__main__":
