@@ -19,8 +19,8 @@ jobs:
     env:
       ENV: test
       API_KEYS: "***"
-      DATABASE_URL_ADMIN: postgresql://postgres:***@localhost:5432/data_analyst_agent
-      DATABASE_URL_READONLY: postgresql://agent_readonly:***@localhost:5432/data_analyst_agent
+      DATABASE_URL_ADMIN: "postgresql://postgres:postgres@localhost:5432/data_analyst_agent"
+      DATABASE_URL_READONLY: "postgresql://agent_readonly:readonly-test-password@localhost:5432/data_analyst_agent"
       READONLY_DB_PASSWORD: readonly-test-password
     services:
       postgres:
