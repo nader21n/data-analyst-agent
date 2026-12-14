@@ -32,7 +32,7 @@ def test_readonly_can_select():
             assert cur.fetchone()[0] >= 30
 
             cur.execute("SHOW statement_timeout")
-            assert cur.fetchone()[0] == "00:00:05"
+            assert cur.fetchone()[0] in ("5s", "00:00:05")
 
 
 @pytest.mark.parametrize(
