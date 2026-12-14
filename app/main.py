@@ -3,9 +3,12 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from app.config import get_settings
+from app.db import close_readonly_pool, fetch_one
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
 
@@ -15,6 +18,12 @@ handler = logging.StreamHandler()
 handler.setFormatter(logging.Formatter("%(message)s"))
 logger.addHandler(handler)
 logger.setLevel(logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    close_readonly_pool()
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -44,8 +53,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         return response
 
 
-app = FastAPI(title="data-analyst-agent", version="0.1.0")
+app = FastAPI(title="data-analyst-agent", version="0.1.0", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
+
 settings = get_settings()
 logger.info(json.dumps({"event": "startup", "env": settings.env}, ensure_ascii=False))
 
@@ -53,6 +63,19 @@ logger.info(json.dumps({"event": "startup", "env": settings.env}, ensure_ascii=F
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db() -> dict[str, str] | JSONResponse:
+    try:
+        fetch_one("SELECT 1")
+    except Exception:
+        logger.warning("health/db unavailable")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "database": "unavailable"},
+        )
+    return {"status": "ok", "database": "ok"}
 
 
 if __name__ == "__main__":
