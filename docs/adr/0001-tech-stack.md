@@ -40,8 +40,19 @@ Free-tier notes below are from the project brief (checked 2026-12-14); Groq limi
 - The agent is read-only by DB role; a SQL bug cannot mutate data.
 - The read-only role alone does not stop expensive queries or reads of unintended tables; the SQL guard and `statement_timeout` are required.
 - Local dev uses docker-compose with `postgres:17`; CI uses a `postgres:17` service container, matching Supabase 17.12.
-- PR #3 validates schema/role with a minimal fixture; the real WDI dataset pipeline is PR #4 (ADR 0002).
-- PR sequence: PR #3 schema/role/`/health/db`; PR #4 WDI pipeline; PR #5 API-key auth; PR #6 Docker/Render.
+- PR numbers are assigned by GitHub at open time; Issues share the same counter, so do not open Issues. Put the task checklist in the PR description.
+
+  | PR | What | Status |
+  |---|---|---|
+  | #1 | Project bootstrap | merged |
+  | #2 | FastAPI skeleton + config + CI | merged (CI never ran on its page) |
+  | #3 | CI fix | merged |
+  | #4 | Finish PR #2 (complete the skeleton properly) | next |
+  | #5 | DB schema + agent_readonly role + `/health/db` | pending |
+  | #6 | WDI data pipeline | pending |
+  | #7 | API-key auth | pending |
+  | #8 | Dockerfile + Render deploy | pending |
+
 - Supabase-marked tests run locally/manual, not in CI.
 - Free tiers have cold-start/pause trade-offs; document them in deployment docs.
 
