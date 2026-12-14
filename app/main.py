@@ -3,10 +3,11 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+
+from app.config import get_settings
 from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from app.config import get_settings
 
 logger = logging.getLogger("app")
 logger.handlers[:] = []
