@@ -49,8 +49,8 @@ CI runs `tests/test_readonly.py` against a Postgres 17 service container. It che
 The same test can be run against Supabase locally/manual by setting:
 
 ```powershell
-$env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
-$env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+$env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
+$env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
 .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
 ```
 
@@ -97,7 +97,7 @@ The response never contains a connection string. `/health` does not touch the DB
 - [x] `docker-compose.yml` local Postgres 17.
 - [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
 - [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, pytest 13 passed, `/health/db` 200.
-- [ ] Live Supabase manual proof pending (Nader dashboard steps).
+- [ ] Live Supabase manual proof pending (Nader dashboard steps; post-merge follow-up).
 
 ## Live Supabase check (manual, after Nader does the dashboard)
 
@@ -107,8 +107,8 @@ The response never contains a connection string. `/health` does not touch the DB
 4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly` and that password.
 5. Run:
    ```powershell
-   $env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
-   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
    .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
    ```
 6. Start the app with `DATABASE_URL_READONLY` pointing at the read-only URL, then:
