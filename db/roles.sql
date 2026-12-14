@@ -7,15 +7,19 @@
 --
 -- Do not commit the password. The app connection string goes in .env.
 
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'agent_readonly') THEN
-        CREATE ROLE agent_readonly LOGIN PASSWORD :'readonly_password';
-    ELSE
-        ALTER ROLE agent_readonly LOGIN PASSWORD :'readonly_password';
-    END IF;
-END
-$$;
+SELECT format(
+    'CREATE ROLE agent_readonly LOGIN PASSWORD %L',
+    :'readonly_password'
+)
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'agent_readonly')
+\gexec
+
+SELECT format(
+    'ALTER ROLE agent_readonly LOGIN PASSWORD %L',
+    :'readonly_password'
+)
+WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'agent_readonly')
+\gexec
 
 REVOKE ALL ON SCHEMA public FROM agent_readonly;
 GRANT USAGE ON SCHEMA public TO agent_readonly;
