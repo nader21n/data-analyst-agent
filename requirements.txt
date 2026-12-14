@@ -14,6 +14,7 @@ iniconfig==2.3.1
 opentelemetry-api==1.46.1
 packaging==26.4
 pluggy==1.7.0
+psycopg[binary,pool]==3.2.13
 pydantic==2.14.4
 pydantic-settings==2.16.4
 pydantic_core==2.50.5
