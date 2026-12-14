@@ -19,6 +19,23 @@ jobs:
     env:
       ENV: test
       API_KEYS: "***"
+      DATABASE_URL_ADMIN: postgresql://postgres:***@localhost:5432/data_analyst_agent
+      DATABASE_URL_READONLY: postgresql://agent_readonly:***@localhost:5432/data_analyst_agent
+      READONLY_DB_PASSWORD: readonly-test-password
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: data_analyst_agent
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d data_analyst_agent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +50,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Apply schema, roles, and seed
+        run: |
+          psql "$DATABASE_URL_ADMIN" -v readonly_password="$READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/schema.sql
+          psql "$DATABASE_URL_ADMIN" -v readonly_password="$READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/roles.sql
+          psql "$DATABASE_URL_ADMIN" -v ON_ERROR_STOP=1 -f db/seed.sql
 
       - name: Ruff check
         run: ruff check .
