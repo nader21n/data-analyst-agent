@@ -32,4 +32,4 @@ ALTER ROLE agent_readonly SET statement_timeout = '5s';
 ALTER ROLE agent_readonly SET lock_timeout = '2s';
 
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM agent_readonly;
-REVOKE CREATE, ALTER, DROP ON SCHEMA public FROM agent_readonly;
+REVOKE CREATE ON SCHEMA public FROM agent_readonly;
