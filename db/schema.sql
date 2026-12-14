@@ -79,3 +79,5 @@ COMMENT ON COLUMN dataset_metadata.row_count IS 'Row count in observations at bu
 COMMENT ON COLUMN dataset_metadata.source_url IS 'Source URL for the downloaded file.';
 COMMENT ON COLUMN dataset_metadata.script_version IS 'Build script version.';
 COMMENT ON COLUMN dataset_metadata.notes IS 'Build notes/exclusions.';
+
+COMMIT;
