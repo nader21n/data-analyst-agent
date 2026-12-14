@@ -6,6 +6,39 @@ Status: bootstrap. Phase 0/1 walking skeleton only — the LangGraph agent is no
 
 Public repository for portfolio evaluation.
 
+## Run locally
+
+PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Create `.env` (ignored by git) with:
+
+```env
+ENV=local
+API_KEYS=***
+```
+
+Then run:
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/health`.
+
+## Run tests
+
+```powershell
+python -m pytest -q
+```
+
+CI runs on `pull_request` and `push` to main with `ENV=test` and a dummy `API_KEYS`.
+
 ## License
 
 Proprietary — "All rights reserved". Copyright (c) 2026 Nader Walid. This source code is publicly visible for portfolio evaluation only. No permission is granted to copy, modify, distribute, sublicense or use this software, in whole or in part, without prior written permission from the copyright holder.
