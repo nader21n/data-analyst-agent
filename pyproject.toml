@@ -14,3 +14,6 @@ addopts = "-q"
 markers = [
   "supabase: requires a real Supabase project; skipped in CI",
 ]
+filterwarnings = [
+  'ignore:.*starlette\.testclient.*',
+]
