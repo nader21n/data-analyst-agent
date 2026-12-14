@@ -1,19 +1,25 @@
-markdown
+# PR #5: database workflow
 
-PR #5: database workflow
-Scope: core schema + agent_readonly role + idempotent seed + /health/db.
-The full v_country_year view belongs to PR #6 with the curation manifest.
+Scope: core schema + `agent_readonly` role + idempotent seed + `/health/db` + CI read-only proof. The full `v_country_year` view belongs to PR #6 with the curation manifest.
 
-Files
-db/schema.sql - core WDI tables and comments.
-db/roles.sql - agent_readonly role: SELECT only, no DDL/DML, statement_timeout.
-db/seed.sql - tiny synthetic fixture, idempotent.
-docker-compose.yml - local Postgres 17 for dev/tests.
-Local Postgres
+## Files
+
+- `db/schema.sql` — core WDI tables and comments.
+- `db/roles.sql` — `agent_readonly` role: SELECT only, no DDL/DML, `statement_timeout` 5s.
+- `db/seed.sql` — tiny synthetic fixture, idempotent.
+- `docker-compose.yml` — local Postgres 17 for dev/tests.
+- `app/db.py` — lazy read-only `ConnectionPool`.
+- `app/main.py` — `GET /health/db` using `DATABASE_URL_READONLY`.
+- `.github/workflows/ci.yml` — Postgres 17 service container, schema/roles/seed, read-only proof.
+
+## Local Postgres
+
 Start Docker Desktop, then:
 
+```powershell
 docker compose up -d
 docker compose ps
+```
 
 Wait for `healthy` on the `postgres` service.
 
@@ -23,22 +29,74 @@ Use the admin URL from `.env` (never commit it):
 
 ```powershell
 $env:DATABASE_URL_ADMIN = "postgresql://postgres:***@localhost:5432/data_analyst_agent"
-psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/schema.sql
-psql $env:DATABASE_URL_ADMIN -v readonly_password="$env:READONLY_DB_PASSWORD" -f db/roles.sql
-psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/seed.sql
-For Supabase, use the admin pooler URL in DATABASE_URL_ADMIN.
-For the app, use the read-only pooler URL in DATABASE_URL_READONLY.
+$env:READONLY_DB_PASSWORD = "choose-a-local-test-password"
 
-Security
-.env is ignored; .env.example is the only env file tracked.
-API_KEYS and DB passwords are never committed.
-API_KEYS in CI is a harmless dummy "***", not a real key.
-PR #5 checklist
- Core schema: countries, indicators, observations, dataset_metadata + comments.
- db/roles.sql: agent_readonly SELECT-only, no DDL/DML, statement_timeout ~5s.
- db/seed.sql: tiny synthetic fixture, idempotent.
- app/db.py + GET /health/db using DATABASE_URL_READONLY, no connection strings in responses.
- Read-only proof: SELECT works; INSERT/UPDATE/DELETE/DROP/CREATE rejected.
- docker-compose.yml local Postgres 17.
- CI Postgres service container; Supabase tests local/manual, skipped in CI.
- Supabase dashboard steps done by Nader; proof output shown.
+psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/schema.sql
+psql $env:DATABASE_URL_ADMIN -v readonly_password="$env:READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/roles.sql
+psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/seed.sql
+```
+
+For Supabase, use the admin pooler/direct URL in `DATABASE_URL_ADMIN`. For the app, use the read-only pooler URL in `DATABASE_URL_READONLY`.
+
+## Read-only proof
+
+CI runs `tests/test_readonly.py` against a Postgres 17 service container. It checks:
+
+- `SELECT 1`, `SELECT count(*) FROM countries`, `SELECT count(*) FROM observations`.
+- `SHOW statement_timeout` is `5s` (or `00:00:05`).
+- `INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, and `DROP TABLE` are rejected with `InsufficientPrivilege`.
+
+The same test can be run against Supabase locally/manual by setting:
+
+```powershell
+$env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+$env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+.\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
+```
+
+For Supabase, Nader must create the `agent_readonly` role in the SQL editor or with `psql`, grant `SELECT` on the schema/tables, and set the read-only connection string in `.env`. CI never touches Supabase; Supabase tests are local/manual only.
+
+## `/health/db`
+
+- `200` → `{"status":"ok","database":"ok"}`
+- `503` → `{"status":"error","database":"unavailable"}`
+
+The response never contains a connection string. `/health` does not touch the DB.
+
+## Security
+
+- `.env` is ignored; `.env.example` is the only env file tracked.
+- `API_KEYS` and DB passwords are never committed.
+- CI-only test credentials are placeholders (`postgres` / `readonly-test-password`), not real secrets.
+- `API_KEYS` in CI is a harmless dummy `"***"`, not a real key.
+
+## PR #5 checklist
+
+- [x] Core schema: `countries`, `indicators`, `observations`, `dataset_metadata` + comments.
+- [x] `db/roles.sql`: `agent_readonly` SELECT-only, no DDL/DML, `statement_timeout` 5s.
+- [x] `db/seed.sql`: tiny synthetic fixture, idempotent.
+- [x] `app/db.py` + `GET /health/db` using `DATABASE_URL_READONLY`, no connection strings in responses.
+- [x] Read-only proof: SELECT works; INSERT/UPDATE/DELETE/DROP/CREATE rejected (CI run `49236567050`).
+- [x] `docker-compose.yml` local Postgres 17.
+- [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
+- [ ] Supabase dashboard steps done by Nader; live `/health/db` and manual proof output still pending.
+
+## Live Supabase check (manual, after Nader does the dashboard)
+
+1. Supabase Dashboard → your project → Settings → Database → Connection string. Copy the Direct connection (or Session-mode pooler URL) for the admin user.
+2. Run `db/schema.sql` and `db/seed.sql` with the admin URL and `ON_ERROR_STOP=1`.
+3. Create/update `agent_readonly` with `db/roles.sql` and a strong password; store it in `.env`.
+4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly` and that password.
+5. Run:
+   ```powershell
+   $env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.<project-ref>.supabase.co:5432/postgres?sslmode=require"
+   .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
+   ```
+6. Start the app with `DATABASE_URL_READONLY` pointing at the read-only URL, then:
+   ```powershell
+   Invoke-RestMethod http://localhost:8000/health
+   Invoke-RestMethod http://localhost:8000/health/db
+   ```
+   Expect `200` and `{"status":"ok","database":"ok"}` for `/health/db`.
+7. Report the actual outputs (redact any password). If the pooler rejects prepared statements or fails from Render, note it and test the Session-mode/Direct connection separately.
