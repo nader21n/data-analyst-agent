@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    env: Literal["local", "render", "production"]
+    env: Literal["local", "test", "render", "production"]
     api_keys: str = Field(..., min_length=1)
 
     database_url_admin: str | None = None
