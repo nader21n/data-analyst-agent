@@ -49,8 +49,8 @@ CI runs `tests/test_readonly.py` against a Postgres 17 service container. It che
 The same test can be run against Supabase locally/manual by setting:
 
 ```powershell
-$env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
-$env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
+$env:DATABASE_URL_ADMIN = "postgresql://postgres.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
+$env:DATABASE_URL_READONLY = "postgresql://agent_readonly.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
 .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
 ```
 
@@ -87,6 +87,16 @@ The response never contains a connection string. `/health` does not touch the DB
   - `GET /health` → `200 {"status":"ok"}`
   - `GET /health/db` → `200 {"status":"ok","database":"ok"}`
 
+## Live Supabase proof (2026-12-14, Session pooler)
+
+- Direct host `db.hkufmbdpvzjalrbnhqug.supabase.co` did not resolve from this machine (`getaddrinfo failed`), so the proof used the Session pooler: `aws-1-eu-west-1.pooler.supabase.com:5432`.
+- Admin user: `postgres.hkufmbdpvzjalrbnhqug`; read-only user through the pooler: `agent_readonly.hkufmbdpvzjalrbnhqug` (the pooler needs the project-ref suffix).
+- Schema/seed applied; role/grants applied.
+- SELECT proof: `SELECT 1` → `1`, countries → `5`, observations → `30`, `statement_timeout` → `5s`.
+- Denied writes/DDL: `INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROP TABLE` → SQLSTATE `42501`.
+- `pytest -q -m "not supabase"` against the pooler → `13 passed`.
+- App with `DATABASE_URL_READONLY` on the pooler: `GET /health` → `200`, `GET /health/db` → `200 {"status":"ok","database":"ok"}`.
+
 ## PR #5 checklist
 
 - [x] Core schema: `countries`, `indicators`, `observations`, `dataset_metadata` + comments.
@@ -97,18 +107,18 @@ The response never contains a connection string. `/health` does not touch the DB
 - [x] `docker-compose.yml` local Postgres 17.
 - [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
 - [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, pytest 13 passed, `/health/db` 200.
-- [ ] Live Supabase manual proof pending (Nader dashboard steps; post-merge follow-up).
+- [x] Live Supabase manual proof: Session pooler `aws-1-eu-west-1.pooler.supabase.com`, pytest 13 passed, `/health/db` 200.
 
 ## Live Supabase check (manual, after Nader does the dashboard)
 
 1. Supabase Dashboard → your project → Settings → Database → Connection string. Copy the Direct connection (or Session-mode pooler URL) for the admin user.
 2. Run `db/schema.sql` and `db/seed.sql` with the admin URL and `ON_ERROR_STOP=1`.
 3. Create/update `agent_readonly` with `db/roles.sql` and a strong password; store it in `.env`.
-4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly` and that password.
+4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly.hkufmbdpvzjalrbnhqug` and that password. For the Session pooler, the project-ref suffix is required; the admin user is `postgres.hkufmbdpvzjalrbnhqug`.
 5. Run:
    ```powershell
-   $env:DATABASE_URL_ADMIN = "postgresql://postgres:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
-   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly:***@db.hkufmbdpvzjalrbnhqug.supabase.co:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_ADMIN = "postgresql://postgres.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
    .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
    ```
 6. Start the app with `DATABASE_URL_READONLY` pointing at the read-only URL, then:
