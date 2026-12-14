@@ -70,6 +70,23 @@ The response never contains a connection string. `/health` does not touch the DB
 - CI-only test credentials are placeholders (`postgres` / `readonly-test-password`), not real secrets.
 - `API_KEYS` in CI is a harmless dummy `"***"`, not a real key.
 
+## Verified locally (2026-12-14, Docker Postgres 17)
+
+- `docker compose up -d` → `postgres` healthy.
+- Applied `db/schema.sql`, `db/roles.sql`, `db/seed.sql` → `COMMIT`, `CREATE ROLE`, seed `5/3/30/1`.
+- Read-only proof:
+  - `SELECT 1` → `1`
+  - `SELECT count(*) FROM countries` → `5`
+  - `SELECT count(*) FROM observations` → `30`
+  - `SHOW statement_timeout` → `5s`
+  - `INSERT` / `UPDATE` / `DELETE` → `permission denied for table countries`
+  - `CREATE TABLE` → `permission denied for schema public`
+  - `DROP TABLE` → `must be owner of table countries`
+- `pytest -q -m "not supabase"` → `13 passed`.
+- App with local read-only DB:
+  - `GET /health` → `200 {"status":"ok"}`
+  - `GET /health/db` → `200 {"status":"ok","database":"ok"}`
+
 ## PR #5 checklist
 
 - [x] Core schema: `countries`, `indicators`, `observations`, `dataset_metadata` + comments.
@@ -79,7 +96,8 @@ The response never contains a connection string. `/health` does not touch the DB
 - [x] Read-only proof: SELECT works; INSERT/UPDATE/DELETE/DROP/CREATE rejected (CI run `49236567050`).
 - [x] `docker-compose.yml` local Postgres 17.
 - [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
-- [ ] Supabase dashboard steps done by Nader; live `/health/db` and manual proof output still pending.
+- [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, pytest 13 passed, `/health/db` 200.
+- [ ] Live Supabase manual proof pending (Nader dashboard steps).
 
 ## Live Supabase check (manual, after Nader does the dashboard)
 
