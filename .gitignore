@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.venv311/
 venv/
 env/
 
@@ -26,3 +27,7 @@ dumps/
 .DS_Store
 Thumbs.db
 *.code-workspace
+
+# Raw / processed data
+data/raw/
+data/processed/
