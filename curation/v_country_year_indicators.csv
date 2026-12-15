@@ -1,0 +1,31 @@
+column,code,theme,selection_rank
+it_mlt_main,IT.MLT.MAIN,Digital adoption / ICT,2
+it_cel_sets,IT.CEL.SETS,Digital adoption / ICT,3
+it_net_user_zs,IT.NET.USER.ZS,Digital adoption / ICT,5
+bx_gsr_ccis_zs,BX.GSR.CCIS.ZS,Digital adoption / ICT,6
+ag_srf_totl_k2,AG.SRF.TOTL.K2,Economy,1
+ag_lnd_agri_k2,AG.LND.AGRI.K2,Economy,2
+er_fsh_aqua_mt,ER.FSH.AQUA.MT,Economy,3
+er_fsh_capt_mt,ER.FSH.CAPT.MT,Economy,4
+er_fsh_prod_mt,ER.FSH.PROD.MT,Economy,5
+pa_nus_fcrf,PA.NUS.FCRF,Finance,1
+fd_ast_prvt_gd_zs,FD.AST.PRVT.GD.ZS,Finance,2
+fp_cpi_totl_zg,FP.CPI.TOTL.ZG,Finance,5
+fm_lbl_bmny_gd_zs,FM.LBL.BMNY.GD.ZS,Finance,6
+en_ghg_all_mt_ce_ar5,EN.GHG.ALL.MT.CE.AR5,Infrastructure and energy,1
+en_ghg_co2_mt_ce_ar5,EN.GHG.CO2.MT.CE.AR5,Infrastructure and energy,6
+en_ghg_co2_pc_ce_ar5,EN.GHG.CO2.PC.CE.AR5,Infrastructure and energy,7
+en_ghg_ch4_mt_ce_ar5,EN.GHG.CH4.MT.CE.AR5,Infrastructure and energy,3
+en_ghg_n2o_ip_mt_ce_ar5,EN.GHG.N2O.IP.MT.CE.AR5,Infrastructure and energy,8
+sm_pop_netm,SM.POP.NETM,Labor,1
+sm_pop_rhcr_ea,SM.POP.RHCR.EA,Labor,2
+sl_tlf_acti_1524_zs,SL.TLF.ACTI.1524.ZS,Labor,6
+sl_tlf_acti_fe_zs,SL.TLF.ACTI.FE.ZS,Labor,7
+sp_pop_0004_fe_5y,SP.POP.0004.FE.5Y,People and education,1
+sp_pop_0004_ma_5y,SP.POP.0004.MA.5Y,People and education,2
+sp_pop_0014_fe_zs,SP.POP.0014.FE.ZS,People and education,3
+sp_pop_0014_ma_zs,SP.POP.0014.MA.ZS,People and education,4
+tx_val_mrch_cd_wt,TX.VAL.MRCH.CD.WT,Trade and investment,1
+tm_val_mrch_cd_wt,TM.VAL.MRCH.CD.WT,Trade and investment,2
+tg_val_totl_gd_zs,TG.VAL.TOTL.GD.ZS,Trade and investment,3
+tm_val_food_zs_un,TM.VAL.FOOD.ZS.UN,Trade and investment,4

@@ -22,13 +22,13 @@
 4. Source and reproducibility: download from the official WDI source/bulk files; record the exact release date of the file actually downloaded, build date, row counts, source URL, and script version in `dataset_metadata`. Raw files and built dumps are **not committed**; a script rebuilds the data from the official source.
 5. Licensing: include only indicators whose license/source allows redistribution. Check each selected indicator on data.worldbank.org. Keep a curation manifest with `code`, `name`, `theme`, `unit`, `source_organization`, `license_note`, `redistribution_allowed` (yes/no), `restrictions`, `checked_on`. Any indicator with extra restrictions is excluded and listed with the reason.
 6. CI: CI uses only a tiny synthetic fixture with the same schema/roles. The real WDI data is not loaded in CI.
-7. Size: measure the loaded size after the build and keep it **well under** the Supabase free 500MB limit. The 500MB limit is from the project brief; the actual loaded size is **UNVERIFIED** until the build and must be recorded. If the subset approaches the limit, reduce indicators or years.
+7. Size: measure the loaded size after the build and keep it **well under** the Supabase free 500MB limit. The 500MB limit is from the project brief; the actual loaded size is **359 MB** measured 2026-12-15. If the subset approaches the limit, reduce indicators or years.
 8. Schema:
-   - `countries`: `iso3` (PK), `name`, `region`, `income_group`, `lending_category`, `is_aggregate`, plus flags `is_arab_league`, `is_gcc`, `is_mena` built from a cited public source. Proposed sources: official Arab League membership list for `is_arab_league`, official GCC member list for `is_gcc`, and a cited MENA classification (e.g., World Bank MENA or UN MENA) for `is_mena`. Record URL, version/access date, and mapping rules in the curation manifest. Exact URLs/versions are **UNVERIFIED** until selected and cited.
+   - `countries`: `iso3` (PK), `name`, `region`, `income_group`, `lending_category`, `is_aggregate`, plus flags `is_arab_league`, `is_gcc`, `is_mena` built from a cited public source. Sources: official League of Arab States member states page (22), official GCC About Us page (6), and World Bank Country and Lending Groups (23 MENA economies); access date 2026-12-15; mapping rules in `curation/flag_sources.csv`.
    - `indicators`: `code` (PK), `name`, `theme`, `unit`, `definition`, `source_organization`, `license_note`.
    - `observations`: `country_iso3` (FK → countries), `indicator_code` (FK → indicators), `year`, `value`; PK `(country_iso3, indicator_code, year)`; indexes for country, indicator, year, and value queries.
    - `dataset_metadata`: WDI release date of the downloaded file, build date, row counts, source URL, script version, and notes.
-9. Wide view: `v_country_year` with about **30 key indicators** as columns, pivoted from `observations`; the exact list is defined in the curation manifest.
+9. Wide view: `v_country_year` with about **30 key indicators** as columns, pivoted from `observations`; the exact list is defined in the curation manifest. Implemented as 30 indicator columns plus `country_iso3`, `country_name`, and `year` (33 columns), 17,490 rows; manifest in `curation/v_country_year_indicators.csv`; SQL in `db/views.sql`.
 10. Documentation: `COMMENT ON TABLE` and `COMMENT ON COLUMN` for everything in the schema. The agent will read these comments to write better SQL.
 11. Missing values: keep `NULL` for missing values; never fill or impute them. Document known gaps and coverage limits in the data dictionary/README.
 12. Attribution: include the required WDI attribution wherever the data or derived outputs are published. Proposed attribution: “Source: World Bank, World Development Indicators (https://datatopics.worldbank.org/world-development-indicators/), July 2026 Quarterly Update. Licensed under CC BY 4.0. Modifications: curated subset, schema, and processing by data-analyst-agent.” The exact legal wording is **UNVERIFIED**; confirm with World Bank/CC BY 4.0 guidance before publication.
@@ -39,7 +39,7 @@
 - Real, current, cross-country data instead of a synthetic sample.
 - Curation and legal review cost: per-indicator license checks, exclusion list, attribution, and data dictionary.
 - Reproducibility: raw data is not in Git; the build script must be deterministic and record its inputs.
-- Size: must be measured and kept well under 500MB; the actual number is UNVERIFIED until build.
+- Size: must be measured and kept well under 500MB; the measured size is **359 MB** (2026-12-15).
 - CI stays fast and reproducible with a tiny fixture; real data is only loaded locally/manual or in a controlled pipeline.
 - Legal points remain UNVERIFIED until per-indicator checks and legal review.
 - NULLs preserve gaps; downstream queries must handle missing values explicitly.
@@ -54,9 +54,9 @@
 
 ## Open questions / UNVERIFIED
 
-- Exact WDI release of the file we download; whether a newer release exists.
+- Exact WDI release of the file we download; whether a newer release exists. (Downloaded release: 2026-11-11.)
 - Per-indicator licenses/terms and redistribution eligibility.
 - Required attribution wording and legal review.
-- Cited sources/versions for `is_arab_league`, `is_gcc`, and `is_mena`.
-- The final ~30-indicator list for `v_country_year`.
-- Actual loaded size vs. the 500MB limit.
+- Cited sources/versions for `is_arab_league`, `is_gcc`, and `is_mena`. (Accessed 2026-12-15; see `curation/flag_sources.csv`.)
+- The final ~30-indicator list for `v_country_year`. (30 selected; see `curation/v_country_year_indicators.csv`.)
+- Actual loaded size vs. the 500MB limit. (359 MB; see ADR 0002 decision 7.)
