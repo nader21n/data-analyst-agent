@@ -67,7 +67,7 @@ For Supabase, Nader must create the `agent_readonly` role in the SQL editor or w
 - `v_country_year` has **30 indicator columns** plus `country_iso3`, `country_name`, and `year` (33 columns) and **17,490 rows** (265 countries × 66 years). The exact list is `curation/v_country_year_indicators.csv`; `scripts/build_views.py` generates `db/views.sql`.
 - Use filtered lookups (`WHERE country_iso3 = ... AND year = ...`) with the view. A full `count(*)` over the wide view can exceed the read-only 5s statement timeout; the view is optimized for filtered reads.
 - `dataset_metadata.script_version` is `wdi-load-1+flags-view-1`; the row count remains 2,133,780.
-- The new Supabase tests cover future table/view grants, the wide view, flags/aggregates, role flags, statement-timeout cancellation, `auth`/`vault` denial, `pg_read_file`/`COPY TO PROGRAM` denial, and the `SET statement_timeout = 0` override. Current live result: **14 passed**; non-Supabase: **8 passed**.
+- The new Supabase tests cover future table/view grants, the wide view, flags/aggregates, role flags, statement-timeout cancellation, `auth`/`vault` denial, `pg_read_file`/`COPY TO PROGRAM` denial, and the `SET statement_timeout = 0` override. Current live marker: **8 passed**; full suite: **22 passed**; CI non-Supabase: **14 passed**.
 - The PR #5 follow-ups are closed: seed path/ENV guard, default privileges, live `pytest -m supabase -v`, redacted docs, Python 3.11 venv + `pip check`, ADR 0004, secrets/`.env.example`/loader, and boundary tests.
 - Python 3.11.15 venv (`.venv311`); `pip check` reports `No broken requirements found.`
 
@@ -97,7 +97,7 @@ The response never contains a connection string. `/health` does not touch the DB
   - `INSERT` / `UPDATE` / `DELETE` → `permission denied for table countries`
   - `CREATE TABLE` → `permission denied for schema public`
   - `DROP TABLE` → `must be owner of table countries`
-- Current local suite: `pytest -q -m "not supabase"` → `8 passed`.
+- Current local suite: `pytest -q -m "not supabase"` → `14 passed`; full `pytest -q` → `22 passed`.
 - App with local read-only DB:
   - `GET /health` → `200 {"status":"ok"}`
   - `GET /health/db` → `200 {"status":"ok","database":"ok"}`
@@ -109,7 +109,7 @@ The response never contains a connection string. `/health` does not touch the DB
 - Schema/seed applied; role/grants applied.
 - SELECT proof: `SELECT 1` → `1`, countries → `5`, observations → `30`, `statement_timeout` → `5s`.
 - Denied writes/DDL: `INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROP TABLE` → SQLSTATE `42501`.
-- Live Supabase check: `pytest -m supabase -v` → `14 passed`; `pytest -q -m "not supabase"` → `8 passed`.
+- Live Supabase check: `pytest -m supabase -v` → `8 passed`; full `pytest -q` → `22 passed`; CI non-Supabase `pytest -q -m "not supabase"` → `14 passed`.
 - App with `DATABASE_URL_READONLY` on the pooler: `GET /health` → `200`, `GET /health/db` → `200 {"status":"ok","database":"ok"}`.
 
 ## PR #5 checklist
@@ -120,9 +120,9 @@ The response never contains a connection string. `/health` does not touch the DB
 - [x] `app/db.py` + `GET /health/db` using `DATABASE_URL_READONLY`, no connection strings in responses.
 - [x] Read-only proof: SELECT works; INSERT/UPDATE/DELETE/DROP/CREATE rejected (CI run `49236567050`).
 - [x] `docker-compose.yml` local Postgres 17.
-- [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
-- [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, 8 non-supabase tests passed, `/health/db` 200.
-- [x] Live Supabase manual proof: Session pooler `<POOLER_HOST>`, `pytest -m supabase -v` 14 passed, `/health/db` 200.
+- [x] CI Postgres service container; read-only proof runs in CI; live-only boundary/privilege tests are skipped in CI.
+- [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, 14 non-supabase tests passed, `/health/db` 200.
+- [x] Live Supabase manual proof: Session pooler `<POOLER_HOST>`, `pytest -m supabase -v` 8 passed, full `pytest -q` 22 passed, `/health/db` 200.
 
 ## Live Supabase check (manual, after Nader does the dashboard)
 
