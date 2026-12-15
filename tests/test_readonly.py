@@ -12,6 +12,8 @@ if not ADMIN_URL or not READONLY_URL:
 assert ADMIN_URL is not None
 assert READONLY_URL is not None
 
+pytestmark = pytest.mark.supabase
+
 
 def _execute(url: str, sql: str) -> None:
     with psycopg.connect(url) as conn:
