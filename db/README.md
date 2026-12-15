@@ -1,16 +1,21 @@
-# PR #5: database workflow
+# PR #5 / PR #6: database workflow
 
-Scope: core schema + `agent_readonly` role + idempotent seed + `/health/db` + CI read-only proof. The full `v_country_year` view belongs to PR #6 with the curation manifest.
+Scope: PR #5 core schema + `agent_readonly` role + idempotent seed + `/health/db` + CI read-only proof. PR #6 adds country flags/aggregates, the wide `v_country_year` view, the PR #5 follow-ups, and the data dictionary/CI/cleanup.
 
 ## Files
 
 - `db/schema.sql` — core WDI tables and comments.
 - `db/roles.sql` — `agent_readonly` role: SELECT only, no DDL/DML, `statement_timeout` 5s.
-- `db/seed.sql` — tiny synthetic fixture, idempotent.
+- `db/fixtures/ci_seed.sql` — tiny synthetic fixture, idempotent; load with `scripts/load_seed.py` (`ENV=local` or `test`).
 - `docker-compose.yml` — local Postgres 17 for dev/tests.
 - `app/db.py` — lazy read-only `ConnectionPool`.
 - `app/main.py` — `GET /health/db` using `DATABASE_URL_READONLY`.
 - `.github/workflows/ci.yml` — Postgres 17 service container, schema/roles/seed, read-only proof.
+- `db/flags.sql` — idempotent `is_aggregate`/Arab League/GCC/MENA updates; sources in `curation/flag_sources.csv`.
+- `db/views.sql` — generated wide `v_country_year` with 30 indicator columns; manifest in `curation/v_country_year_indicators.csv`.
+- `scripts/build_views.py` — generates `db/views.sql` from the manifest and validates 30 rows/unique columns/codes.
+- `scripts/apply_sql.py` — applies a SQL file with the admin URL.
+- `scripts/run_with_env.py` — loads `.env` without printing values, then runs a command.
 
 ## Local Postgres
 
@@ -33,7 +38,7 @@ $env:READONLY_DB_PASSWORD = "choose-a-local-test-password"
 
 psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/schema.sql
 psql $env:DATABASE_URL_ADMIN -v readonly_password="$env:READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/roles.sql
-psql $env:DATABASE_URL_ADMIN -v ON_ERROR_STOP=1 -f db/seed.sql
+python scripts/load_seed.py
 ```
 
 For Supabase, use the admin pooler/direct URL in `DATABASE_URL_ADMIN`. For the app, use the read-only pooler URL in `DATABASE_URL_READONLY`.
@@ -49,12 +54,22 @@ CI runs `tests/test_readonly.py` against a Postgres 17 service container. It che
 The same test can be run against Supabase locally/manual by setting:
 
 ```powershell
-$env:DATABASE_URL_ADMIN = "postgresql://postgres.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
-$env:DATABASE_URL_READONLY = "postgresql://agent_readonly.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
-.\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
+$env:DATABASE_URL_ADMIN = "postgresql://postgres.<PROJECT_REF>:***@<POOLER_HOST>:5432/postgres?sslmode=require"
+$env:DATABASE_URL_READONLY = "postgresql://agent_readonly.<PROJECT_REF>:***@<POOLER_HOST>:5432/postgres?sslmode=require"
+.\.venv311\Scripts\python.exe -m pytest -m supabase -v
 ```
 
 For Supabase, Nader must create the `agent_readonly` role in the SQL editor or with `psql`, grant `SELECT` on the schema/tables, and set the read-only connection string in `.env`. CI never touches Supabase; Supabase tests are local/manual only.
+
+## PR #6: flags, wide view, and follow-ups
+
+- `countries` has 265 rows: **48 aggregates**, **22 Arab League members**, **6 GCC members**, **23 MENA economies**. The mapping rules and source URLs/access dates are in `curation/flag_sources.csv`.
+- `v_country_year` has **30 indicator columns** plus `country_iso3`, `country_name`, and `year` (33 columns) and **17,490 rows** (265 countries × 66 years). The exact list is `curation/v_country_year_indicators.csv`; `scripts/build_views.py` generates `db/views.sql`.
+- Use filtered lookups (`WHERE country_iso3 = ... AND year = ...`) with the view. A full `count(*)` over the wide view can exceed the read-only 5s statement timeout; the view is optimized for filtered reads.
+- `dataset_metadata.script_version` is `wdi-load-1+flags-view-1`; the row count remains 2,133,780.
+- The new Supabase tests cover future table/view grants, the wide view, flags/aggregates, role flags, statement-timeout cancellation, `auth`/`vault` denial, `pg_read_file`/`COPY TO PROGRAM` denial, and the `SET statement_timeout = 0` override. Current live result: **14 passed**; non-Supabase: **8 passed**.
+- The PR #5 follow-ups are closed: seed path/ENV guard, default privileges, live `pytest -m supabase -v`, redacted docs, Python 3.11 venv + `pip check`, ADR 0004, secrets/`.env.example`/loader, and boundary tests.
+- Python 3.11.15 venv (`.venv311`); `pip check` reports `No broken requirements found.`
 
 ## `/health/db`
 
@@ -73,7 +88,7 @@ The response never contains a connection string. `/health` does not touch the DB
 ## Verified locally (2026-12-14, Docker Postgres 17)
 
 - `docker compose up -d` → `postgres` healthy.
-- Applied `db/schema.sql`, `db/roles.sql`, `db/seed.sql` → `COMMIT`, `CREATE ROLE`, seed `5/3/30/1`.
+- Applied `db/schema.sql`, `db/roles.sql`, then `scripts/load_seed.py` with `ENV=local` → `COMMIT`, `CREATE ROLE`, seed `5/3/30/1`.
 - Read-only proof:
   - `SELECT 1` → `1`
   - `SELECT count(*) FROM countries` → `5`
@@ -82,44 +97,44 @@ The response never contains a connection string. `/health` does not touch the DB
   - `INSERT` / `UPDATE` / `DELETE` → `permission denied for table countries`
   - `CREATE TABLE` → `permission denied for schema public`
   - `DROP TABLE` → `must be owner of table countries`
-- `pytest -q -m "not supabase"` → `13 passed`.
+- Current local suite: `pytest -q -m "not supabase"` → `8 passed`.
 - App with local read-only DB:
   - `GET /health` → `200 {"status":"ok"}`
   - `GET /health/db` → `200 {"status":"ok","database":"ok"}`
 
 ## Live Supabase proof (2026-12-14, Session pooler)
 
-- Direct host `db.hkufmbdpvzjalrbnhqug.supabase.co` did not resolve from this machine (`getaddrinfo failed`), so the proof used the Session pooler: `aws-1-eu-west-1.pooler.supabase.com:5432`.
-- Admin user: `postgres.hkufmbdpvzjalrbnhqug`; read-only user through the pooler: `agent_readonly.hkufmbdpvzjalrbnhqug` (the pooler needs the project-ref suffix).
+- Direct host `db.<PROJECT_REF>.supabase.co` did not resolve from this machine (`getaddrinfo failed`), so the proof used the Session pooler: `<POOLER_HOST>:5432`.
+- Admin user: `postgres.<PROJECT_REF>`; read-only user through the pooler: `agent_readonly.<PROJECT_REF>` (the pooler needs the project-ref suffix).
 - Schema/seed applied; role/grants applied.
 - SELECT proof: `SELECT 1` → `1`, countries → `5`, observations → `30`, `statement_timeout` → `5s`.
 - Denied writes/DDL: `INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROP TABLE` → SQLSTATE `42501`.
-- `pytest -q -m "not supabase"` against the pooler → `13 passed`.
+- Live Supabase check: `pytest -m supabase -v` → `14 passed`; `pytest -q -m "not supabase"` → `8 passed`.
 - App with `DATABASE_URL_READONLY` on the pooler: `GET /health` → `200`, `GET /health/db` → `200 {"status":"ok","database":"ok"}`.
 
 ## PR #5 checklist
 
 - [x] Core schema: `countries`, `indicators`, `observations`, `dataset_metadata` + comments.
 - [x] `db/roles.sql`: `agent_readonly` SELECT-only, no DDL/DML, `statement_timeout` 5s.
-- [x] `db/seed.sql`: tiny synthetic fixture, idempotent.
+- [x] `db/fixtures/ci_seed.sql` + `scripts/load_seed.py`: tiny synthetic fixture, idempotent, refused outside `ENV=local/test`.
 - [x] `app/db.py` + `GET /health/db` using `DATABASE_URL_READONLY`, no connection strings in responses.
 - [x] Read-only proof: SELECT works; INSERT/UPDATE/DELETE/DROP/CREATE rejected (CI run `49236567050`).
 - [x] `docker-compose.yml` local Postgres 17.
 - [x] CI Postgres service container; Supabase tests local/manual, skipped in CI.
-- [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, pytest 13 passed, `/health/db` 200.
-- [x] Live Supabase manual proof: Session pooler `aws-1-eu-west-1.pooler.supabase.com`, pytest 13 passed, `/health/db` 200.
+- [x] Local proof: Docker Postgres 17, read-only denied writes/DDL, 8 non-supabase tests passed, `/health/db` 200.
+- [x] Live Supabase manual proof: Session pooler `<POOLER_HOST>`, `pytest -m supabase -v` 14 passed, `/health/db` 200.
 
 ## Live Supabase check (manual, after Nader does the dashboard)
 
 1. Supabase Dashboard → your project → Settings → Database → Connection string. Copy the Direct connection (or Session-mode pooler URL) for the admin user.
-2. Run `db/schema.sql` and `db/seed.sql` with the admin URL and `ON_ERROR_STOP=1`.
+2. Apply `db/schema.sql` and `db/roles.sql` with the admin URL and `ON_ERROR_STOP=1`, then run `python scripts/load_seed.py` with `ENV=test`.
 3. Create/update `agent_readonly` with `db/roles.sql` and a strong password; store it in `.env`.
-4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly.hkufmbdpvzjalrbnhqug` and that password. For the Session pooler, the project-ref suffix is required; the admin user is `postgres.hkufmbdpvzjalrbnhqug`.
+4. Set `DATABASE_URL_READONLY` to the same host/database but user `agent_readonly.<PROJECT_REF>` and that password. For the Session pooler, the project-ref suffix is required; the admin user is `postgres.<PROJECT_REF>`.
 5. Run:
    ```powershell
-   $env:DATABASE_URL_ADMIN = "postgresql://postgres.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
-   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly.hkufmbdpvzjalrbnhqug:***@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require"
-   .\.venv\Scripts\python.exe -m pytest -q -m "not supabase"
+   $env:DATABASE_URL_ADMIN = "postgresql://postgres.<PROJECT_REF>:***@<POOLER_HOST>:5432/postgres?sslmode=require"
+   $env:DATABASE_URL_READONLY = "postgresql://agent_readonly.<PROJECT_REF>:***@<POOLER_HOST>:5432/postgres?sslmode=require"
+   .\.venv311\Scripts\python.exe -m pytest -m supabase -v
    ```
 6. Start the app with `DATABASE_URL_READONLY` pointing at the read-only URL, then:
    ```powershell
