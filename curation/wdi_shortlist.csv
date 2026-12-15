@@ -1,0 +1,209 @@
+﻿code,name,topic,unit,license_type,notes_from_original_source,related_source_links,theme,non_null_count,latest_year,countries_with_data,score,include,exclusion_reason,shortlist_rank,shortlist
+IT.MLT.MAIN.P2,Fixed telephone subscriptions (per 100 people),Infrastructure: Communications,number of subscriptions*100/population,CC BY-4.0,,,Digital adoption / ICT,14591,2025,261,,,,1,yes
+IT.MLT.MAIN,Fixed telephone subscriptions,Infrastructure: Communications,number of subscriptions,CC BY-4.0,,,Digital adoption / ICT,14545,2025,261,,,,2,yes
+IT.CEL.SETS,Mobile cellular subscriptions,Infrastructure: Communications,number of subscriptions,CC BY-4.0,,,Digital adoption / ICT,13092,2025,262,,,,3,yes
+IT.CEL.SETS.P2,Mobile cellular subscriptions (per 100 people),Infrastructure: Communications,number of subscriptions*100/population,CC BY-4.0,,,Digital adoption / ICT,13068,2025,262,,,,4,yes
+IT.NET.USER.ZS,Individuals using the Internet (% of population),Infrastructure: Communications,% of population,CC BY-4.0,,,Digital adoption / ICT,6896,2025,245,,,,5,yes
+IP.JRN.ARTC.SC,Scientific and technical journal articles,Infrastructure: Technology,Fractional count,CC BY-4.0,,,Digital adoption / ICT,6860,2023,245,,,,6,yes
+BX.GSR.CCIS.ZS,"ICT service exports (% of service exports, BoP)",Infrastructure: Communications,,CC BY-4.0,,,Digital adoption / ICT,6644,2025,238,,,,7,yes
+BX.GSR.CCIS.CD,"ICT service exports (BoP, current US$)",Infrastructure: Communications,,CC BY-4.0,,,Digital adoption / ICT,6472,2025,238,,,,8,yes
+TX.MNF.TECH.ZS.UN,Medium and high-tech exports (% manufactured exports),Infrastructure: Technology,,CC BY-4.0,,,Digital adoption / ICT,5352,2024,153,,,,9,yes
+IT.NET.BBND,Fixed broadband subscriptions,Infrastructure: Communications,number of subscriptions,CC BY-4.0,,,Digital adoption / ICT,5337,2025,256,,,,10,yes
+IT.NET.BBND.P2,Fixed broadband subscriptions (per 100 people),Infrastructure: Communications,number of subscriptions*100/population,CC BY-4.0,,,Digital adoption / ICT,5337,2025,256,,,,11,yes
+TM.VAL.ICTG.ZS.UN,ICT goods imports (% total goods imports),Infrastructure: Communications,,CC BY-4.0,,,Digital adoption / ICT,5181,2024,242,,,,12,yes
+IP.PAT.NRES,"Patent applications, nonresidents",Infrastructure: Technology,,CC BY-4.0,,,Digital adoption / ICT,5119,2024,182,,,,13,yes
+TX.VAL.ICTG.ZS.UN,ICT goods exports (% of total goods exports),Infrastructure: Communications,,CC BY-4.0,,,Digital adoption / ICT,4984,2024,239,,,,14,yes
+IP.PAT.RESD,"Patent applications, residents",Infrastructure: Technology,,CC BY-4.0,,,Digital adoption / ICT,4761,2024,172,,,,15,yes
+IT.NET.SECR.P6,Secure Internet servers (per 1 million people),Infrastructure: Communications,Count,CC BY-4.0,,,Digital adoption / ICT,3913,2024,263,,,,16,yes
+TX.VAL.TECH.MF.ZS,High-technology exports (% of manufactured exports),Infrastructure: Technology,% of GDP,CC BY-4.0,,,Digital adoption / ICT,3360,2024,233,,,,17,yes
+IP.IDS.RSCT,"Industrial design applications, resident, by count",Infrastructure: Technology,Number,CC BY-4.0,,,Digital adoption / ICT,3231,2024,158,,,,18,yes
+TX.VAL.TECH.CD,High-technology exports (current US$),Infrastructure: Technology,USD current,CC BY-4.0,,,Digital adoption / ICT,3229,2024,232,,,,19,yes
+IP.IDS.NRCT,"Industrial design applications, nonresident, by count",Infrastructure: Technology,Number,CC BY-4.0,,,Digital adoption / ICT,3220,2024,157,,,,20,yes
+IT.NET.SECR,Secure Internet servers,Infrastructure: Communications,Count,CC BY-4.0,,,Digital adoption / ICT,3203,2024,217,,,,21,yes
+GB.XPD.RSDV.GD.ZS,Research and development expenditure (% of GDP),Infrastructure: Technology,% of GDP,CC BY-4.0,,,Digital adoption / ICT,3199,2024,196,,,,22,yes
+IP.TMK.NRCT,"Trademark applications, nonresident, by count",Infrastructure: Technology,Number,CC BY-4.0,,,Digital adoption / ICT,2603,2024,176,,,,23,yes
+IP.TMK.RSCT,"Trademark applications, resident, by count",Infrastructure: Technology,Number,CC BY-4.0,,,Digital adoption / ICT,2578,2024,173,,,,24,yes
+SP.POP.SCIE.RD.P6,Researchers in R&D (per million people),Infrastructure: Technology,Per million people,CC BY-4.0,,,Digital adoption / ICT,2475,2024,176,,,,25,yes
+IT.NET.USER.MA.ZS,"Individuals using the Internet, male (% of male population)",Infrastructure: Communications,Percent,CC BY-4.0,,,Digital adoption / ICT,1561,2025,169,,,,26,yes
+IT.NET.USER.FE.ZS,"Individuals using the Internet, female (% of female population)",Infrastructure: Communications,Percent,CC BY-4.0,,,Digital adoption / ICT,1559,2025,169,,,,27,yes
+SP.POP.TECH.RD.P6,Technicians in R&D (per million people),Infrastructure: Technology,,CC BY-4.0,,,Digital adoption / ICT,1306,2018,139,,,,28,yes
+AG.SRF.TOTL.K2,Surface area (sq. km),Environment: Land use,square kilometers,CC BY-4.0,,,Economy,16671,2024,264,,,,1,yes
+AG.LND.AGRI.K2,Agricultural land (sq. km),Environment: Land use,square kilometers (sq. km),CC BY-4.0,,,Economy,16255,2024,258,,,,2,yes
+ER.FSH.AQUA.MT,Aquaculture production (metric tons),Environment: Agricultural production,metric tons,CC BY-4.0,,,Economy,16032,2024,264,,,,3,yes
+ER.FSH.CAPT.MT,Capture fisheries production (metric tons),Environment: Agricultural production,metric tons,CC BY-4.0,,,Economy,16032,2024,264,,,,4,yes
+ER.FSH.PROD.MT,Total fisheries production (metric tons),Environment: Agricultural production,metric tons,CC BY-4.0,,,Economy,16032,2024,264,,,,5,yes
+AG.LND.TOTL.K2,Land area (sq. km),Environment: Land use,square kilometers,CC BY-4.0,,,Economy,15587,2024,264,,,,6,yes
+AG.LND.AGRI.ZS,Agricultural land (% of land area),Environment: Land use,% (share) of land area,CC BY-4.0,,,Economy,15353,2024,258,,,,7,yes
+AG.LND.ARBL.ZS,Arable land (% of land area),Environment: Land use,% (share) of land area,CC BY-4.0,,,Economy,15099,2024,254,,,,8,yes
+AG.LND.ARBL.HA.PC,Arable land (hectares per person),Environment: Land use,hectares per person,CC BY-4.0,,,Economy,14964,2024,254,,,,9,yes
+NY.GDP.MKTP.CD,GDP (current US$),Economic Policy & Debt: National accounts: US$ at current prices: Aggregate indicators,current US$,CC BY-4.0,,,Economy,14811,2025,262,,,,10,yes
+NY.GDP.PCAP.CD,GDP per capita (current US$),Economic Policy & Debt: National accounts: US$ at current prices: Aggregate indicators,current US$,CC BY-4.0,,,Economy,14811,2025,262,,,,11,yes
+NY.GDP.MKTP.KD,GDP (constant 2015 US$),Economic Policy & Debt: National accounts: US$ at constant 2015 prices: Aggregate indicators,constant 2015 US$,CC BY-4.0,,,Economy,14561,2025,261,,,,12,yes
+NY.GDP.PCAP.KD,GDP per capita (constant 2015 US$),Economic Policy & Debt: National accounts: US$ at constant 2015 prices: Aggregate indicators,constant 2015 US$,CC BY-4.0,,,Economy,14561,2025,261,,,,13,yes
+AG.LND.CROP.ZS,Permanent cropland (% of land area),Environment: Land use,% (share) of land area,CC BY-4.0,,,Economy,14513,2024,249,,,,14,yes
+NY.GDP.MKTP.KD.ZG,GDP (annual % growth),Economic Policy & Debt: National accounts: Growth rates,%,CC BY-4.0,,,Economy,14388,2025,262,,,,15,yes
+NY.GDP.PCAP.KD.ZG,GDP per capita (annual % growth),Economic Policy & Debt: National accounts: Growth rates,%,CC BY-4.0,,,Economy,14388,2025,262,,,,16,yes
+AG.PRD.CROP.XD,Crop production index (2014-2016 = 100),Environment: Agricultural production,index (2014-2016=100),CC BY-4.0,,,Economy,14374,2024,243,,,,17,yes
+AG.PRD.FOOD.XD,Food production index (2014-2016 = 100),Environment: Agricultural production,index (2014-2016=100),CC BY-4.0,,,Economy,14344,2024,243,,,,18,yes
+AG.PRD.LVSK.XD,Livestock production index (2014-2016 = 100),Environment: Agricultural production,index (2014-2016=100),CC BY-4.0,,,Economy,14273,2024,242,,,,19,yes
+NY.GNP.MKTP.CD,GNI (current US$),Economic Policy & Debt: National accounts: US$ at current prices: Aggregate indicators,current US$,CC BY-4.0,,,Economy,13952,2025,257,,,,20,yes
+AG.LND.CREL.HA,Land under cereal production (hectares),Environment: Agricultural production,hectares,CC BY-4.0,,,Economy,13567,2024,230,,,,21,yes
+AG.PRD.CREL.MT,Cereal production (metric tons),Environment: Agricultural production,metric tons,CC BY-4.0,,,Economy,13567,2024,230,,,,22,yes
+AG.YLD.CREL.KG,Cereal yield (kg per hectare),Environment: Agricultural production,kg per hectare,CC BY-4.0,,,Economy,13485,2024,229,,,,23,yes
+NY.GNP.ATLS.CD,"GNI, Atlas method (current US$)",Economic Policy & Debt: National accounts: Atlas GNI & GNI per capita,current US$,CC BY-4.0,,,Economy,13243,2025,255,,,,24,yes
+NY.GNP.PCAP.CD,"GNI per capita, Atlas method (current US$)",Economic Policy & Debt: National accounts: Atlas GNI & GNI per capita,current US$,CC BY-4.0,,,Economy,13243,2025,255,,,,25,yes
+AG.CON.FERT.ZS,Fertilizer consumption (kilograms per hectare of arable land),Environment: Agricultural production,kg per hectare of arable land,CC BY-4.0,,,Economy,12945,2024,248,,,,26,yes
+BX.KLT.DINV.CD.WD,"Foreign direct investment, net inflows (BoP, current US$)",Economic Policy & Debt: Balance of payments: Capital & financial account,,CC BY-4.0,,,Economy,12478,2025,253,,,,27,yes
+AG.LND.ARBL.HA,Arable land (hectares),Environment: Land use,hectares,CC BY-4.0,,,Economy,12075,2024,206,,,,28,yes
+BX.KLT.DINV.WD.GD.ZS,"Foreign direct investment, net inflows (% of GDP)",Economic Policy & Debt: Balance of payments: Capital & financial account,,CC BY-4.0,,,Economy,12059,2025,251,,,,29,yes
+NY.GDP.MKTP.CN,GDP (current LCU),Economic Policy & Debt: National accounts: Local currency at current prices: Aggregate indicators,current LCU,CC BY-4.0,,,Economy,11866,2025,214,,,,30,yes
+NY.GDP.DEFL.KD.ZG,"Inflation, GDP deflator (annual % growth)",Financial Sector: Exchange rates & prices,%,CC BY-4.0,,,Finance,14277,2025,261,,,,1,yes
+PA.NUS.FCRF,"Official exchange rate (LCU per US$, period average)",Financial Sector: Exchange rates & prices,LCU per US$,CC BY-4.0,,,Finance,12640,2025,215,,,,2,yes
+PA.NUS.ATLS,DEC alternative conversion factor (LCU per US$),Financial Sector: Exchange rates & prices,LCU per US$,CC BY-4.0,,,Finance,12592,2025,214,,,,3,yes
+FD.AST.PRVT.GD.ZS,Domestic credit to private sector by banks (% of GDP),Financial Sector: Assets,%,CC BY-4.0,,,Finance,11696,2025,234,,,,4,yes
+FM.AST.PRVT.GD.ZS,Monetary sector credit to private sector (% of GDP),Financial Sector: Assets,%,CC BY-4.0,,,Finance,11649,2025,234,,,,5,yes
+NY.GDP.DEFL.ZS,GDP deflator (base year varies by country),Financial Sector: Exchange rates & prices,Index,CC BY-4.0,,,Finance,11582,2025,214,,,,6,yes
+FS.AST.CGOV.GD.ZS,"Claims on central government, etc. (% of GDP)",Financial Sector: Assets,%,CC BY-4.0,,,Finance,11580,2025,234,,,,7,yes
+FP.CPI.TOTL.ZG,"Inflation, consumer prices (annual % growth)",Financial Sector: Exchange rates & prices,%,CC BY-4.0,,,Finance,11547,2025,241,,,,8,yes
+FM.LBL.BMNY.GD.ZS,Broad money (% of GDP),Financial Sector: Monetary holdings (liabilities),%,CC BY-4.0,,,Finance,10990,2025,211,,,,9,yes
+FS.AST.PRVT.GD.ZS,Domestic credit to private sector (% of GDP),Financial Sector: Assets,%,CC BY-4.0,,,Finance,9990,2025,234,,,,10,yes
+FP.CPI.TOTL,Consumer price index (2010 = 100),Financial Sector: Exchange rates & prices,index (2010 = 100),CC BY-4.0,,,Finance,9284,2025,192,,,,11,yes
+FM.AST.NFRG.CN,Net foreign assets (current LCU),Financial Sector: Assets,current LCU,CC BY-4.0,,,Finance,9049,2025,186,,,,12,yes
+FM.AST.DOMS.CN,Net domestic credit (current LCU),Financial Sector: Assets,current LCU,CC BY-4.0,,,Finance,8986,2025,186,,,,13,yes
+FM.LBL.BMNY.CN,Broad money (current LCU),Financial Sector: Monetary holdings (liabilities),current LCU,CC BY-4.0,,,Finance,8536,2025,166,,,,14,yes
+FM.LBL.BMNY.ZG,Broad money (annual % growth),Financial Sector: Monetary holdings (liabilities),%,CC BY-4.0,,,Finance,8352,2025,166,,,,15,yes
+FM.AST.CGOV.ZG.M3,Claims on central government (annual growth as % of broad money),Financial Sector: Assets,%,CC BY-4.0,,,Finance,8331,2025,166,,,,16,yes
+FM.AST.PRVT.ZG.M3,Claims on private sector (annual growth as % of broad money),Financial Sector: Assets,%,CC BY-4.0,,,Finance,8325,2025,166,,,,17,yes
+FM.LBL.BMNY.IR.ZS,Broad money to total reserves ratio,Financial Sector: Monetary holdings (liabilities),ratio,CC BY-4.0,,,Finance,7883,2025,158,,,,18,yes
+NY.GDP.DEFL.ZS.AD,"GDP deflator, linked series (base year varies by country)",Financial Sector: Exchange rates & prices,ratio,CC BY-4.0,,,Finance,7316,2025,213,,,,19,yes
+NY.GDP.DEFL.KD.ZG.AD,"Inflation, GDP deflator, linked series (annual % growth)",Financial Sector: Exchange rates & prices,%,CC BY-4.0,,,Finance,7277,2025,213,,,,20,yes
+FR.INR.LNDP,"Interest rate spread (lending rate minus deposit rate, %)",Financial Sector: Interest rates,%,CC BY-4.0,,,Finance,5185,2025,181,,,,21,yes
+FR.INR.DPST,Deposit interest rate (%),Financial Sector: Interest rates,%,CC BY-4.0,,,Finance,4986,2025,152,,,,22,yes
+FR.INR.LEND,Lending interest rate (%),Financial Sector: Interest rates,%,CC BY-4.0,,,Finance,4806,2025,148,,,,23,yes
+FR.INR.RINR,Real interest rate (%),Financial Sector: Interest rates,%,CC BY-4.0,,,Finance,4781,2025,148,,,,24,yes
+FB.CBK.BRCH.P5,"Commercial bank branches (per 100,000 adults)",Financial Sector: Access,"(number of branches)*100,000/adult population",CC BY-4.0,,,Finance,4639,2024,234,,,,25,yes
+FB.ATM.TOTL.P5,"Automated teller machines (ATMs) (per 100,000 adults)",Financial Sector: Access,"(number of ATMs)*100,000/adult population",CC BY-4.0,,,Finance,4469,2024,238,,,,26,yes
+FD.RES.LIQU.AS.ZS,Bank liquid reserves to bank assets ratio (%),Financial Sector: Assets,%,CC BY-4.0,,,Finance,4466,2025,196,,,,27,yes
+CM.MKT.LDOM.NO,"Listed domestic companies, total",Financial Sector: Capital markets,"End-of-year total market capitalization of listed domestic companies, divided by gross domestic product, expressed as a percentage. (percentile)",CC BY-4.0,,,Finance,4399,2025,146,,,,28,yes
+CM.MKT.TRNR,"Stocks traded, turnover ratio of domestic shares (%)",Financial Sector: Capital markets,,CC BY-4.0,,,Finance,4332,2024,149,,,,29,yes
+CM.MKT.TRAD.CD,"Stocks traded, total value (current US$)",Financial Sector: Capital markets,"stocks, bonds, options contracts, futures contracts and commodities",CC BY-4.0,,,Finance,4162,2025,147,,,,30,yes
+EN.GHG.ALL.MT.CE.AR5,Total greenhouse gas emissions excluding LULUCF (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,1,yes
+EN.GHG.ALL.PC.CE.AR5,Total greenhouse gas emissions per capita excluding LULUCF (t CO2e/capita),Environment: Emissions,t CO2e/capita,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,2,yes
+EN.GHG.CH4.MT.CE.AR5,Methane (CH4) emissions (total) excluding LULUCF (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,3,yes
+EN.GHG.CH4.WA.MT.CE.AR5,Methane (CH4) emissions from Waste (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,4,yes
+EN.GHG.CO2.IP.MT.CE.AR5,Carbon dioxide (CO2) emissions from Industrial Processes (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,5,yes
+EN.GHG.CO2.MT.CE.AR5,Carbon dioxide (CO2) emissions (total) excluding LULUCF (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,6,yes
+EN.GHG.CO2.PC.CE.AR5,Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita),Environment: Emissions,t CO2e/capita,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,7,yes
+EN.GHG.N2O.IP.MT.CE.AR5,Nitrous oxide (N2O) emissions from Industrial Processes (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,8,yes
+EN.GHG.N2O.MT.CE.AR5,Nitrous oxide (N2O) emissions (total) excluding LULUCF (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,9,yes
+EN.GHG.N2O.WA.MT.CE.AR5,Nitrous oxide (N2O) emissions from Waste (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13805,2024,251,,,,10,yes
+EN.GHG.CH4.AG.MT.CE.AR5,Methane (CH4) emissions from Agriculture (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13692,2024,249,,,,11,yes
+EN.GHG.N2O.AG.MT.CE.AR5,Nitrous oxide (N2O) emissions from Agriculture (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13692,2024,249,,,,12,yes
+EN.GHG.CH4.BU.MT.CE.AR5,Methane (CH4) emissions from Building (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13475,2024,245,,,,13,yes
+EN.GHG.N2O.BU.MT.CE.AR5,Nitrous oxide (N2O) emissions from Building (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13475,2024,245,,,,14,yes
+ER.H2O.INTR.PC,Renewable internal freshwater resources per capita (cubic meters),Environment: Freshwater,cubic meters,CC BY-4.0,,,Infrastructure and energy,13316,2022,231,,,,15,yes
+EN.GHG.CH4.PI.MT.CE.AR5,Methane (CH4) emissions from Power Industry (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,16,yes
+EN.GHG.CH4.TR.MT.CE.AR5,Methane (CH4) emissions from Transport (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,17,yes
+EN.GHG.CO2.PI.MT.CE.AR5,Carbon dioxide (CO2) emissions from Power Industry (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,18,yes
+EN.GHG.CO2.TR.MT.CE.AR5,Carbon dioxide (CO2) emissions from Transport (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,19,yes
+EN.GHG.N2O.PI.MT.CE.AR5,Nitrous oxide (N2O) emissions from Power Industry (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,20,yes
+EN.GHG.N2O.TR.MT.CE.AR5,Nitrous oxide (N2O) emissions from Transport (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13310,2024,242,,,,21,yes
+EN.GHG.CH4.IC.MT.CE.AR5,Methane (CH4) emissions from Industrial Combustion (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13255,2024,241,,,,22,yes
+EN.GHG.CO2.BU.MT.CE.AR5,Carbon dioxide (CO2) emissions from Building (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13255,2024,241,,,,23,yes
+EN.GHG.CO2.IC.MT.CE.AR5,Carbon dioxide (CO2) emissions from Industrial Combustion (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13255,2024,241,,,,24,yes
+EN.GHG.N2O.IC.MT.CE.AR5,Nitrous oxide (N2O) emissions from Industrial Combustion (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13255,2024,241,,,,25,yes
+ER.H2O.INTR.K3,"Renewable internal freshwater resources, total (billion cubic meters)",Environment: Freshwater,billion cubic meters,CC BY-4.0,,,Infrastructure and energy,13223,2022,230,,,,26,yes
+EN.GHG.CH4.FE.MT.CE.AR5,Methane (CH4) emissions from Fugitive Emissions (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13200,2024,240,,,,27,yes
+EN.GHG.CO2.FE.MT.CE.AR5,Carbon dioxide (CO2) emissions from Fugitive Emissions (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,13090,2024,238,,,,28,yes
+EN.GHG.N2O.FE.MT.CE.AR5,Nitrous oxide (N2O) emissions from Fugitive Emissions (Energy) (Mt CO2e),Environment: Emissions,Mt CO2eq,CC BY-4.0,,,Infrastructure and energy,12925,2024,235,,,,29,yes
+EN.GHG.CO2.RT.GDP.KD,Carbon intensity of GDP (kg CO2e per constant 2021 US$ of GDP),Environment: Emissions,kg CO2e per 2021 constant US$ of GDP,CC BY-4.0,,,Infrastructure and energy,12499,2024,248,,,,30,yes
+SM.POP.NETM,Net migration,Social Protection & Labor: Migration,Unit,CC BY-4.0,,,Labor,17490,2025,265,,,,1,yes
+SM.POP.RHCR.EA,Refugees under the mandate of the UNHCR by country or territory of asylum,Social Protection & Labor: Migration,Number,CC BY-4.0,,,Labor,10522,2025,237,,,,2,yes
+SM.POP.RHCR.EO,Refugees under the mandate of the UNHCR by country or territory of origin,Social Protection & Labor: Migration,Number,CC BY-4.0,,,Labor,10188,2025,251,,,,3,yes
+SL.TLF.ACTI.1524.FE.ZS,"Labor force participation rate for ages 15-24, female (%) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of female population ages 15-24,CC BY-4.0,,,Labor,8446,2025,235,,,,4,yes
+SL.TLF.ACTI.1524.MA.ZS,"Labor force participation rate for ages 15-24, male (%) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of male population ages 15-24,CC BY-4.0,,,Labor,8446,2025,235,,,,5,yes
+SL.TLF.ACTI.1524.ZS,"Labor force participation rate for ages 15-24, total (%) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of total population ages 15-24,CC BY-4.0,,,Labor,8446,2025,235,,,,6,yes
+SL.TLF.ACTI.FE.ZS,"Labor force participation rate, female (% of female population ages 15-64) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of female population ages 15-64,CC BY-4.0,,,Labor,8446,2025,235,,,,7,yes
+SL.TLF.ACTI.MA.ZS,"Labor force participation rate, male (% of male population ages 15-64) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of male population ages 15-64,CC BY-4.0,,,Labor,8446,2025,235,,,,8,yes
+SL.TLF.ACTI.ZS,"Labor force participation rate, total (% of total population ages 15-64) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of total population ages 15-64,CC BY-4.0,,,Labor,8446,2025,235,,,,9,yes
+SL.TLF.CACT.FE.ZS,"Labor force participation rate, female (% of female population ages 15+) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of female population ages 15+,CC BY-4.0,,,Labor,8446,2025,235,,,,10,yes
+SL.TLF.CACT.FM.ZS,Ratio of female to male labor force participation rate (%) (modeled ILO estimate),Social Protection & Labor: Labor force structure,%,CC BY-4.0,,,Labor,8446,2025,235,,,,11,yes
+SL.TLF.CACT.MA.ZS,"Labor force participation rate, male (% of male population ages 15+) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of male population ages 15+,CC BY-4.0,,,Labor,8446,2025,235,,,,12,yes
+SL.TLF.CACT.ZS,"Labor force participation rate, total (% of total population ages 15+) (modeled ILO estimate)",Social Protection & Labor: Labor force structure,% of total population ages 15+,CC BY-4.0,,,Labor,8446,2025,235,,,,13,yes
+SL.TLF.TOTL.FE.ZS,"Labor force, female (% of total labor force)",Social Protection & Labor: Labor force structure,% of total labor force,CC BY-4.0,,,Labor,8446,2025,235,,,,14,yes
+SL.TLF.TOTL.IN,"Labor force, total",Social Protection & Labor: Labor force structure,Persons,CC BY-4.0,,,Labor,8446,2025,235,,,,15,yes
+SL.AGR.EMPL.FE.ZS,"Employment in agriculture, female (% of female employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of female employment,CC BY-4.0,,,Labor,8211,2025,235,,,,16,yes
+SL.AGR.EMPL.MA.ZS,"Employment in agriculture, male (% of male employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of male employment,CC BY-4.0,,,Labor,8211,2025,235,,,,17,yes
+SL.AGR.EMPL.ZS,Employment in agriculture (% of total employment) (modeled ILO estimate),Social Protection & Labor: Economic activity,% of total employment,CC BY-4.0,,,Labor,8211,2025,235,,,,18,yes
+SL.EMP.1524.SP.FE.ZS,"Employment to population ratio, ages 15-24, female (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of female population ages 15-24,CC BY-4.0,,,Labor,8211,2025,235,,,,19,yes
+SL.EMP.1524.SP.MA.ZS,"Employment to population ratio, ages 15-24, male (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of male population ages 15-24,CC BY-4.0,,,Labor,8211,2025,235,,,,20,yes
+SL.EMP.1524.SP.ZS,"Employment to population ratio, ages 15-24, total (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of total population ages 15-24,CC BY-4.0,,,Labor,8211,2025,235,,,,21,yes
+SL.EMP.MPYR.FE.ZS,"Employers, female (% of female employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of female employment,CC BY-4.0,,,Labor,8211,2025,235,,,,22,yes
+SL.EMP.MPYR.MA.ZS,"Employers, male (% of male employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of male employment,CC BY-4.0,,,Labor,8211,2025,235,,,,23,yes
+SL.EMP.MPYR.ZS,"Employers, total (% of total employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of total employment,CC BY-4.0,,,Labor,8211,2025,235,,,,24,yes
+SL.EMP.SELF.FE.ZS,"Self-employed, female (% of female employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of female employment,CC BY-4.0,,,Labor,8211,2025,235,,,,25,yes
+SL.EMP.SELF.MA.ZS,"Self-employed, male (% of male employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of male employment,CC BY-4.0,,,Labor,8211,2025,235,,,,26,yes
+SL.EMP.SELF.ZS,"Self-employed, total (% of total employment) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of total employment,CC BY-4.0,,,Labor,8211,2025,235,,,,27,yes
+SL.EMP.TOTL.SP.FE.ZS,"Employment to population ratio, 15+, female (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of female population ages 15+,CC BY-4.0,,,Labor,8211,2025,235,,,,28,yes
+SL.EMP.TOTL.SP.MA.ZS,"Employment to population ratio, 15+, male (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of male population ages 15+,CC BY-4.0,,,Labor,8211,2025,235,,,,29,yes
+SL.EMP.TOTL.SP.ZS,"Employment to population ratio, 15+, total (%) (modeled ILO estimate)",Social Protection & Labor: Economic activity,% of total population ages 15+,CC BY-4.0,,,Labor,8211,2025,235,,,,30,yes
+SP.POP.0004.FE.5Y,"Population ages 00-04, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,1,yes
+SP.POP.0004.MA.5Y,"Population ages 00-04, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,2,yes
+SP.POP.0014.FE.ZS,"Population ages 0-14, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,3,yes
+SP.POP.0014.MA.ZS,"Population ages 0-14, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,4,yes
+SP.POP.0014.TO.ZS,Population ages 0-14 (% of total population),Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,5,yes
+SP.POP.0509.FE.5Y,"Population ages 05-09, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,6,yes
+SP.POP.0509.MA.5Y,"Population ages 05-09, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,7,yes
+SP.POP.1014.FE.5Y,"Population ages 10-14, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,8,yes
+SP.POP.1014.MA.5Y,"Population ages 10-14, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,9,yes
+SP.POP.1519.FE.5Y,"Population ages 15-19, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,10,yes
+SP.POP.1519.MA.5Y,"Population ages 15-19, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,11,yes
+SP.POP.1564.FE.ZS,"Population ages 15-64, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,12,yes
+SP.POP.1564.MA.ZS,"Population ages 15-64, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,13,yes
+SP.POP.1564.TO.ZS,Population ages 15-64 (% of total population),Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,14,yes
+SP.POP.2024.FE.5Y,"Population ages 20-24, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,15,yes
+SP.POP.2024.MA.5Y,"Population ages 20-24, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,16,yes
+SP.POP.2529.FE.5Y,"Population ages 25-29, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,17,yes
+SP.POP.2529.MA.5Y,"Population ages 25-29, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,18,yes
+SP.POP.3034.FE.5Y,"Population ages 30-34, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,19,yes
+SP.POP.3034.MA.5Y,"Population ages 30-34, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,20,yes
+SP.POP.3539.FE.5Y,"Population ages 35-39, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,21,yes
+SP.POP.3539.MA.5Y,"Population ages 35-39, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,22,yes
+SP.POP.4044.FE.5Y,"Population ages 40-44, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,23,yes
+SP.POP.4044.MA.5Y,"Population ages 40-44, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,24,yes
+SP.POP.4549.FE.5Y,"Population ages 45-49, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,25,yes
+SP.POP.4549.MA.5Y,"Population ages 45-49, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,26,yes
+SP.POP.5054.FE.5Y,"Population ages 50-54, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,27,yes
+SP.POP.5054.MA.5Y,"Population ages 50-54, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,28,yes
+SP.POP.5559.FE.5Y,"Population ages 55-59, female (% of female population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,29,yes
+SP.POP.5559.MA.5Y,"Population ages 55-59, male (% of male population)",Health: Population: Structure,Percentage,CC BY-4.0,,,People and education,17490,2025,265,,,,30,yes
+TX.VAL.MRCH.CD.WT,Merchandise exports (current US$),Private Sector & Trade: Exports,current US$,CC BY-4.0,,,Trade and investment,14960,2025,255,,,,1,yes
+TM.VAL.MRCH.CD.WT,Merchandise imports (current US$),Private Sector & Trade: Imports,current US$,CC BY-4.0,,,Trade and investment,14909,2025,255,,,,2,yes
+TG.VAL.TOTL.GD.ZS,Merchandise trade (% of GDP),Private Sector & Trade: Total merchandise trade,%,CC BY-4.0,,,Trade and investment,14161,2025,253,,,,3,yes
+TM.VAL.MRCH.RS.ZS,"Merchandise imports by the reporting economy, residual (% of total merchandise imports)",Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13563,2023,253,,,,4,yes
+TM.VAL.MRCH.WL.CD,Merchandise imports by the reporting economy (current US$),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13563,2023,253,,,,5,yes
+TM.VAL.MRCH.HI.ZS,Merchandise imports from high-income economies (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13559,2023,253,,,,6,yes
+TX.VAL.MRCH.RS.ZS,"Merchandise exports by the reporting economy, residual (% of total merchandise exports)",Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,13536,2023,253,,,,7,yes
+TX.VAL.MRCH.WL.CD,Merchandise exports by the reporting economy (current US$),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,13536,2023,253,,,,8,yes
+TX.VAL.MRCH.HI.ZS,Merchandise exports to high-income economies (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,13534,2023,253,,,,9,yes
+TM.VAL.MRCH.OR.ZS,Merchandise imports from low- and middle-income economies outside region (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13351,2023,253,,,,10,yes
+TM.VAL.MRCH.R1.ZS,Merchandise imports from low- and middle-income economies in East Asia & Pacific (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13151,2023,253,,,,11,yes
+TM.VAL.MRCH.WR.ZS,Merchandise imports from low- and middle-income economies within region (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,13138,2023,249,,,,12,yes
+TX.VAL.MRCH.WR.ZS,Merchandise exports to low- and middle-income economies within region (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,13014,2023,249,,,,13,yes
+TM.VAL.MRCH.R5.ZS,Merchandise imports from low- and middle-income economies in South Asia (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,12995,2023,253,,,,14,yes
+TX.VAL.MRCH.OR.ZS,Merchandise exports to low- and middle-income economies outside region (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,12912,2023,253,,,,15,yes
+TM.VAL.MRCH.R6.ZS,Merchandise imports from low- and middle-income economies in Sub-Saharan Africa (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,12811,2023,253,,,,16,yes
+TM.VAL.MRCH.R3.ZS,Merchandise imports from low- and middle-income economies in Latin America & the Caribbean (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,12676,2023,253,,,,17,yes
+TM.VAL.MRCH.AL.ZS,Merchandise imports from economies in the Arab World (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,12492,2023,253,,,,18,yes
+TX.VAL.MRCH.R6.ZS,Merchandise exports to low- and middle-income economies in Sub-Saharan Africa (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,12480,2023,253,,,,19,yes
+TM.VAL.MRCH.R4.ZS,Merchandise imports from low- and middle-income economies in Middle East & North Africa (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,12389,2023,253,,,,20,yes
+TX.VAL.MRCH.R1.ZS,Merchandise exports to low- and middle-income economies in East Asia & Pacific (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,12369,2023,253,,,,21,yes
+TX.VAL.MRCH.AL.ZS,Merchandise exports to economies in the Arab World (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,12263,2023,253,,,,22,yes
+TX.VAL.MRCH.R3.ZS,Merchandise exports to low- and middle-income economies in Latin America & the Caribbean (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,11924,2023,253,,,,23,yes
+TX.VAL.MRCH.R4.ZS,Merchandise exports to low- and middle-income economies in Middle East & North Africa (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,11884,2023,253,,,,24,yes
+TX.VAL.MRCH.R5.ZS,Merchandise exports to low- and middle-income economies in South Asia (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,11690,2023,253,,,,25,yes
+TM.VAL.MRCH.R2.ZS,Merchandise imports from low- and middle-income economies in Europe & Central Asia (% of total merchandise imports),Private Sector & Trade: Imports,,CC BY-4.0,,,Trade and investment,11256,2023,253,,,,26,yes
+MS.MIL.XPND.GD.ZS,Military expenditure (% of GDP),Public Sector: Defense & arms trade,% of GDP,SIPRI terms and conditions,Use and distribution of these data are subject to Stockholm International Peace Research Institute (SIPRI) terms and conditions. SIPRI data may not be used for commercial purposes (as assessed by SIPRI) without a separate commercial license from SIPRI. Use of more than 10 percent of any SIPRI data set for non-commercial purposes (as assessed by SIPRI) must be directly authorized by SIPRI.,,Trade and investment,10931,2025,213,,,,27,yes
+MS.MIL.XPND.CD,Military expenditure (current USD),Public Sector: Defense & arms trade,USD current,SIPRI terms and conditions,Use and distribution of these data are subject to Stockholm International Peace Research Institute (SIPRI) terms and conditions. SIPRI data may not be used for commercial purposes (as assessed by SIPRI) without a separate commercial license from SIPRI. Use of more than 10 percent of any SIPRI data set for non-commercial purposes (as assessed by SIPRI) must be directly authorized by SIPRI.,,Trade and investment,10727,2025,213,,,,28,yes
+TX.VAL.MRCH.R2.ZS,Merchandise exports to low- and middle-income economies in Europe & Central Asia (% of total merchandise exports),Private Sector & Trade: Exports,,CC BY-4.0,,,Trade and investment,10362,2023,252,,,,29,yes
+TM.VAL.FOOD.ZS.UN,Food imports (% of merchandise imports),Private Sector & Trade: Imports,%,CC BY-4.0,,,Trade and investment,10164,2025,246,,,,30,yes

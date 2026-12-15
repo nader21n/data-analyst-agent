@@ -1,7 +1,7 @@
--- db/seed.sql
--- Idempotent tiny synthetic fixture for PR #5.
--- Apply with the admin URL:
---   psql "$DATABASE_URL_ADMIN" -v ON_ERROR_STOP=1 -f db/seed.sql
+-- db/fixtures/ci_seed.sql
+-- Idempotent tiny synthetic fixture for PR #5 follow-up / PR #6 CI.
+-- Apply only with ENV=local or ENV=test via scripts/load_seed.py.
+--   python scripts/load_seed.py
 --
 -- This is NOT real WDI data. It exists to test schema/role/CI.
 BEGIN;
