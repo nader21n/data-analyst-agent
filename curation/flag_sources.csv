@@ -1,0 +1,5 @@
+flag,source_url,source_name,access_date,mapping_rule,count
+is_arab_league,http://www.leagueofarabstates.net/en/aboutlas/Pages/CountryDataDetails.aspx,Official League of Arab States member states page,2026-12-15,iso3 in the 22-member list (Algeria, Bahrain, Comoros, Djibouti, Egypt, Iraq, Jordan, Kuwait, Lebanon, Libya, Mauritania, Morocco, Oman, Palestine, Qatar, Saudi Arabia, Somalia, Sudan, Syria, Tunisia, UAE, Yemen),22
+is_gcc,https://www.gcc-sg.org/en/AboutUs/Pages/default.aspx,Official GCC About Us page,2026-12-15,iso3 in the six-member list (UAE, Bahrain, Saudi Arabia, Oman, Qatar, Kuwait),6
+is_mena,https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups,World Bank Country and Lending Groups,2026-12-15,region = 'Middle East & North Africa' (23 economies),23
+is_aggregate,https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups,World Bank Country and Lending Groups,2026-12-15,region IS NULL (48 aggregate/group rows),48
