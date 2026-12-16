@@ -55,9 +55,8 @@ decision will be ADR 0006; this ADR is specifically API authentication.
   deployment.
 - The app fails fast when `ENV` or `API_KEYS` is missing/blank, and rejects
   short keys outside `ENV=test`.
-- `test_readonly.py` remains unmarked and uses `DATABASE_URL_READONLY`; the
-  README/CI note explains that CI uses the Postgres 17 service while local
-  runs may use live Supabase. This ADR does not change database access.
+- Startup validation errors do not echo API keys or database URLs;
+  `hide_input_in_errors=True` is enabled.
 
 UNVERIFIED: production HTTPS termination, reverse-proxy header handling, and
 the actual timing leakage of key count were not measured here.

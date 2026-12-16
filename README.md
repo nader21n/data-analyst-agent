@@ -42,7 +42,7 @@ For database features and the read-only role, see `db/README.md`.
 
 ## Authentication
 
-All routes except `/health` require an API key:
+All data routes require an API key:
 
 ```text
 Authorization: Bearer <API_KEY>
@@ -75,7 +75,7 @@ CI runs on `pull_request` and `push` to main with Python 3.11, a Postgres 17 ser
 python -m pytest -q -m "not supabase"
 ```
 
-Expected CI result: 35 passed, 8 deselected.
+The required CI check is named `test`; all `not supabase` tests must pass.
 
 Locally, `pytest -q` can also run database tests against Supabase. `tests/test_readonly.py` has 6 unmarked tests that use `DATABASE_URL_READONLY` locally but the Postgres service container in CI. They assert `>= 5` countries and `>= 30` observations, not an exact 5-country fixture, so they work with the live 265-economy database. CI points them at the Postgres 17 container via the `DATABASE_URL_ADMIN`/`DATABASE_URL_READONLY` env lines and applies the schema/roles/seed before pytest.
 
