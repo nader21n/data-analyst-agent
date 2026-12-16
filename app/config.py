@@ -1,5 +1,5 @@
 import hashlib
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     env: Literal["local", "test", "render", "production"]
@@ -46,7 +47,7 @@ class Settings(BaseSettings):
             raise ValueError("API keys must be at least 32 characters unless ENV=test")
         return self
 
-    @property
+    @cached_property
     def api_key_digests(self) -> tuple[bytes, ...]:
         return tuple(
             hashlib.sha256(key.encode("utf-8")).digest() for key in _split_api_keys(self.api_keys)
