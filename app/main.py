@@ -5,9 +5,10 @@ import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
+from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.db import close_readonly_pool, fetch_one
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
@@ -57,7 +58,16 @@ app = FastAPI(title="data-analyst-agent", version="0.1.0", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
 
 settings = get_settings()
-logger.info(json.dumps({"event": "startup", "env": settings.env}, ensure_ascii=False))
+logger.info(
+    json.dumps(
+        {
+            "event": "startup",
+            "env": settings.env,
+            "api_key_count": settings.api_key_count,
+        },
+        ensure_ascii=False,
+    )
+)
 
 
 @app.get("/health")
@@ -65,7 +75,18 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/health/db")
+@app.get(
+    "/protected/ping",
+    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+)
+def protected_ping() -> dict[str, str]:
+    return {"status": "ok", "auth": "ok"}
+
+
+@app.get(
+    "/health/db",
+    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+)
 def health_db() -> JSONResponse:
     try:
         fetch_one("SELECT 1")

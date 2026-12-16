@@ -43,3 +43,35 @@ def test_accepts_valid_values(monkeypatch, tmp_path):
 
     assert settings.env == "test"
     assert settings.api_keys == "test-key"
+
+
+def test_rejects_short_keys_outside_test(monkeypatch, tmp_path):
+    _isolate_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("API_KEYS", "short-key")
+
+    with pytest.raises(ValidationError, match="at least 32"):
+        get_settings()
+
+
+def test_accepts_short_keys_in_test(monkeypatch, tmp_path):
+    _isolate_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setenv("API_KEYS", "short-key")
+
+    settings = get_settings()
+
+    assert settings.api_key_count == 1
+    assert len(settings.api_key_digests) == 1
+
+
+def test_accepts_multiple_keys(monkeypatch, tmp_path):
+    _isolate_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setenv("API_KEYS", "short-key, another-key ")
+    get_settings.cache_clear()
+
+    settings = get_settings()
+
+    assert settings.api_key_count == 2
+    assert len(settings.api_key_digests) == 2
