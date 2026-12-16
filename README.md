@@ -40,13 +40,44 @@ PowerShell. Only `DATABASE_URL_READONLY` goes to the app/Render;
 
 For database features and the read-only role, see `db/README.md`.
 
-## Run tests
+## Authentication
+
+All routes except `/health` require an API key:
+
+```text
+Authorization: Bearer <API_KEY>
+```
+
+- Keys come from `API_KEYS` as a comma-separated list.
+- Keys must be at least 32 characters unless `ENV=test`.
+- The app keeps only SHA-256 digests in memory and compares against every configured key with `secrets.compare_digest`, with no early exit.
+- Missing/invalid keys get the same generic `401 Unauthorized` and `WWW-Authenticate: Bearer`; the key is never echoed or logged.
+- `/health` is public. `/health/db` and `/protected/ping` are protected. `/docs` and `/openapi.json` stay public for the portfolio demo.
+- In production, send keys only over HTTPS. Rotate by changing `API_KEYS` and redeploying; there is one shared key, no identity/per-user revocation, and no rate limiting until Phase 5 (Redis).
+
+`curl.exe` example (replace the placeholder; do not put a real key in shell history):
+
+```powershell
+curl.exe -i http://127.0.0.1:8000/protected/ping -H "Authorization: Bearer <YOUR_API_KEY>"
+```
+
+Swagger UI: open `/docs`, click **Authorize**, and paste the key. The Bearer scheme is declared in `/openapi.json`.
+
+## Testing
 
 ```powershell
 .\.venv311\Scripts\python.exe -m pytest -q
 ```
 
-CI runs on `pull_request` and `push` to main with `ENV=test` and a dummy `API_KEYS`.
+CI runs on `pull_request` and `push` to main with Python 3.11, a Postgres 17 service, `ENV=test`, a dummy `API_KEYS`, the schema/roles/seed applied, and:
+
+```powershell
+python -m pytest -q -m "not supabase"
+```
+
+Expected CI result: 35 passed, 8 deselected.
+
+Locally, `pytest -q` can also run database tests against Supabase. `tests/test_readonly.py` has 6 unmarked tests that use `DATABASE_URL_READONLY` locally but the Postgres service container in CI. They assert `>= 5` countries and `>= 30` observations, not an exact 5-country fixture, so they work with the live 265-economy database. CI points them at the Postgres 17 container via the `DATABASE_URL_ADMIN`/`DATABASE_URL_READONLY` env lines and applies the schema/roles/seed before pytest.
 
 ## Database access
 
