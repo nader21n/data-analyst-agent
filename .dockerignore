@@ -1,0 +1,27 @@
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Python / tool caches
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# VCS / CI / docs / data / reports
+.git
+.github
+.gitignore
+data/
+reports/
+tests/
+docs/
+db/
+*.md
+*.db
+*.sqlite
+*.sqlite3
