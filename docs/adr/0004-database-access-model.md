@@ -22,6 +22,9 @@ change could accidentally grant or remove the wrong privileges.
 - The app connects directly through the Supabase Session pooler as
   `agent_readonly`; it does not use the Data API or the `anon`/`authenticated`
   roles for `/health/db`.
+- Verified 2026-12-17: the deployed app on Render connected through the Supabase
+  Session pooler as `agent_readonly`, and `/health/db` returned 200. This closes
+  the earlier "pooler from Render" UNVERIFIED item.
 
 ## Decision
 
