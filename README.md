@@ -91,6 +91,10 @@ Quick list:
 
 Free Render services spin down after 15 minutes idle; the first request can take about a minute (cold start). The app reads `$PORT`; the Dockerfile listens on `0.0.0.0:$PORT`.
 
+Live: https://data-analyst-agent-qchd.onrender.com
+
+Verified 2026-12-17: `/health` → 200; `/protected/ping` without key → 401.
+
 ## Database access
 
 - `agent_readonly` is SELECT-only, with `statement_timeout` 5s and a
