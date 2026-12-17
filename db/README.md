@@ -1,6 +1,6 @@
-# PR #5 / PR #6: database workflow
+# PR #5 / PR #6 / PR #9: database workflow
 
-Scope: PR #5 core schema + `agent_readonly` role + idempotent seed + `/health/db` + CI read-only proof. PR #6 adds country flags/aggregates, the wide `v_country_year` view, the PR #5 follow-ups, and the data dictionary/CI/cleanup.
+Scope: PR #5 core schema + `agent_readonly` role + idempotent seed + `/health/db` + CI read-only proof. PR #6 adds country flags/aggregates, the wide `v_country_year` view, the PR #5 follow-ups, and the data dictionary/CI/cleanup. PR #9 replaces the full-grid plan with sparse 1990+ observations, coverage, aliases/short names, a materialized view, and an index review.
 
 ## Files
 
@@ -70,6 +70,18 @@ For Supabase, Nader must create the `agent_readonly` role in the SQL editor or w
 - The new Supabase tests cover future table/view grants, the wide view, flags/aggregates, role flags, statement-timeout cancellation, `auth`/`vault` denial, `pg_read_file`/`COPY TO PROGRAM` denial, and the `SET statement_timeout = 0` override. Current live marker: **8 passed**; full suite: **22 passed**; CI non-Supabase: **14 passed**.
 - The PR #5 follow-ups are closed: seed path/ENV guard, default privileges, live `pytest -m supabase -v`, redacted docs, Python 3.11 venv + `pip check`, ADR 0004, secrets/`.env.example`/loader, and boundary tests.
 - Python 3.11.15 venv (`.venv311`); `pip check` reports `No broken requirements found.`
+
+## PR #9: sparse 1990+ data shape (current)
+
+- `observations` is sparse: **969,272** non-NULL rows, **0 NULLs**, **1990–2025**, **0 pre-1990**. The old full-grid plan (2,133,780) is not loaded.
+- `coverage`: **29,743** rows; `year_spine`: **36** years (1990–2025).
+- `country_aliases`: **456**; `countries.short_name`: **265**; flags: MENA **23**, Arab League **22**, GCC **6**.
+- `v_country_year` is a materialized view: 30 indicator columns + `country_iso3`/`country_name`/`year` (33 columns), **9,540 rows**, 265 countries. Refresh after data changes.
+- Indexes: `observations_pkey` + `observations_indicator_year_inc_idx (indicator_code, year) INCLUDE (country_iso3, value)`. The old single-column indexes were dropped. Measured top-5: 1,894.2 ms → 885.9 ms; `EGY/2020`: 0.662 ms → 0.285 ms.
+- Reload: drop old indexes, `TRUNCATE` outside a transaction, load, reload aliases, apply coverage/views, `ANALYZE`, post-check. `pg_dump` is unavailable here; the raw zip + manifest sha256 is the rebuild path. Plan: `docs/supabase-reload-plan.md`.
+- ADR: `docs/adr/0006-data-shape.md`; it supersedes ADR 0002 decisions 3, 7, and 9.
+- Tests: local non-Supabase **42 passed, 11 deselected**; live Supabase **11 passed, 42 deselected** on 2026-12-17.
+- Reload size: **122 MB** DB + **240 MB** WAL (~**362 MB** total), under the 500 MB limit. WAL is high enough to monitor.
 
 ## `/health/db`
 
