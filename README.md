@@ -93,7 +93,10 @@ Free Render services spin down after 15 minutes idle; the first request can take
 
 Live: https://data-analyst-agent-qchd.onrender.com
 
-Verified 2026-12-17: `/health` → 200; `/protected/ping` without key → 401.
+Verified 2026-12-17:
+- `/health` → 200
+- `/protected/ping` without key → 401; with key → 200
+- `/health/db` with key → 200 (`{"status":"ok","database":"ok"}`)
 
 ## Database access
 
