@@ -72,7 +72,7 @@ Swagger UI: open `/docs`, click **Authorize**, and paste the key. The Bearer sch
 CI runs on `pull_request` and `push` to main with Python 3.11, a Postgres 17 service, `ENV=test`, a dummy `API_KEYS`, the schema/roles/seed applied, and:
 
 ```powershell
-python -m pytest -q -m "not supabase"
+python -m pytest -ra -m "not supabase"
 ```
 
 The required CI check is named `test`; all `not supabase` tests must pass.
