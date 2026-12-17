@@ -98,6 +98,18 @@ Verified 2026-12-17:
 - `/protected/ping` without key → 401; with key → 200
 - `/health/db` with key → 200 (`{"status":"ok","database":"ok"}`)
 
+## LLM layer
+
+- `app/llm.py`: interface, result, typed errors, Fake LLM.
+- `app/llm_clients.py`: httpx OpenAI-compatible clients for Groq and Google, plus fallback on timeout/429/5xx.
+- Defaults: Groq `openai/gpt-oss-120b` primary; Google `gemini-3.5-flash-lite` backup.
+- Keys are optional at startup; `ENV=render` starts without them. `require_llm_api_key` raises only on use.
+- `app/schema_context.py`: reads tables/views/matviews, column types, PK/FK, and `COMMENT ON` as `agent_readonly`, with a 12k-char budget and `approx_tokens = chars // 4`.
+- `scripts/llm_smoke.py`: manual real smoke; not collected by CI. It prints provider/model/tokens/latency and a short reply only.
+- Smoke 2026-12-18: Groq `730.28 ms` (76/64/140), Google `516.22 ms` (6/1/7), fallback Groq `413.48 ms` (76/57/133).
+- Google `gemini-4-hydrogen` timed out; `gemini-2.5-flash` returned 404 for new users; `gemini-3.5-flash-lite` works.
+- Details: `docs/adr/0007-llm-layer.md`.
+
 ## Database access
 
 - `agent_readonly` is SELECT-only, with `statement_timeout` 5s and a

@@ -2,6 +2,7 @@ import hashlib
 from functools import cached_property, lru_cache
 from typing import Literal
 
+from app.llm import LLMNotConfigured
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -33,6 +34,13 @@ class Settings(BaseSettings):
     langfuse_secret_key: str | None = None
     langfuse_host: str | None = None
 
+    llm_primary_provider: Literal["groq", "google"] = "groq"
+    llm_backup_provider: Literal["groq", "google"] = "google"
+    groq_model: str = "openai/gpt-oss-120b"
+    google_model: str = "gemini-3.5-flash-lite"
+    llm_timeout_seconds: float = 20.0
+    llm_max_tokens: int = 512
+
     @field_validator("api_keys")
     @classmethod
     def api_keys_must_not_be_blank(cls, value: str) -> str:
@@ -47,6 +55,16 @@ class Settings(BaseSettings):
             raise ValueError("API keys must be at least 32 characters unless ENV=test")
         return self
 
+    @model_validator(mode="after")
+    def validate_llm_settings(self) -> "Settings":
+        if self.llm_primary_provider == self.llm_backup_provider:
+            raise ValueError("llm_backup_provider must differ from llm_primary_provider")
+        if self.llm_timeout_seconds <= 0:
+            raise ValueError("llm_timeout_seconds must be greater than 0")
+        if self.llm_max_tokens <= 0:
+            raise ValueError("llm_max_tokens must be greater than 0")
+        return self
+
     @cached_property
     def api_key_digests(self) -> tuple[bytes, ...]:
         return tuple(
@@ -56,6 +74,17 @@ class Settings(BaseSettings):
     @property
     def api_key_count(self) -> int:
         return len(_split_api_keys(self.api_keys))
+
+    def require_llm_api_key(self, provider: str) -> str:
+        if provider == "groq":
+            if not self.groq_api_key:
+                raise LLMNotConfigured("GROQ_API_KEY is not configured")
+            return self.groq_api_key
+        if provider == "google":
+            if not self.google_api_key:
+                raise LLMNotConfigured("GOOGLE_API_KEY is not configured")
+            return self.google_api_key
+        raise ValueError(f"Unknown LLM provider: {provider}")
 
 
 @lru_cache
