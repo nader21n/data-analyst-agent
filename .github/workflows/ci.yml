@@ -59,6 +59,10 @@ jobs:
           psql "$DATABASE_URL_ADMIN" -v readonly_password="$READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/schema.sql
           psql "$DATABASE_URL_ADMIN" -v readonly_password="$READONLY_DB_PASSWORD" -v ON_ERROR_STOP=1 -f db/roles.sql
           python scripts/load_seed.py
+          psql "$DATABASE_URL_ADMIN" -v ON_ERROR_STOP=1 -f db/flags.sql
+          psql "$DATABASE_URL_ADMIN" -v ON_ERROR_STOP=1 -f db/coverage.sql
+          python scripts/build_views.py
+          psql "$DATABASE_URL_ADMIN" -v ON_ERROR_STOP=1 -f db/views.sql
 
       - name: Ruff check
         run: ruff check .

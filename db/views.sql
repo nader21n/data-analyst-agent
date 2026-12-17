@@ -1,5 +1,7 @@
 BEGIN;
-CREATE OR REPLACE VIEW public.v_country_year AS
+DROP MATERIALIZED VIEW IF EXISTS public.v_country_year;
+
+CREATE MATERIALIZED VIEW public.v_country_year AS
 SELECT
     c.iso3 AS country_iso3,
     c.name AS country_name,
@@ -38,8 +40,15 @@ FROM public.countries c
 JOIN public.observations o ON o.country_iso3 = c.iso3
 GROUP BY c.iso3, c.name, o.year;
 
+CREATE UNIQUE INDEX v_country_year_country_year_idx
+    ON public.v_country_year (country_iso3, year);
+CREATE INDEX v_country_year_year_idx
+    ON public.v_country_year (year);
+
 COMMIT;
 
-COMMENT ON VIEW public.v_country_year IS
-    'Wide country-year view with 30 selected WDI indicators; NULL means missing, never imputed.';
+COMMENT ON MATERIALIZED VIEW public.v_country_year IS
+    'Wide country-year materialized view with 30 selected WDI indicators; NULL means missing, never imputed.';
 GRANT SELECT ON public.v_country_year TO agent_readonly;
+
+REFRESH MATERIALIZED VIEW CONCURRENTLY public.v_country_year;
