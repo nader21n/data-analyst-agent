@@ -5,13 +5,13 @@
 --
 -- This is NOT real WDI data. It exists to test schema/role/CI.
 BEGIN;
-INSERT INTO countries (iso3, name, region, income_group, lending_category, is_aggregate, is_arab_league, is_gcc, is_mena)
+INSERT INTO countries (iso3, name, short_name, region, income_group, lending_category, is_aggregate, is_arab_league, is_gcc, is_mena)
 VALUES
-    ('DZA', 'Algeria', 'MENA', 'Lower-middle income', 'Middle income', false, true, false, true),
-    ('EGY', 'Egypt, Arab Republic of', 'MENA', 'Lower-middle income', 'Middle income', false, true, false, true),
-    ('ARE', 'United Arab Emirates', 'MENA', 'High income', 'High income', false, true, true, true),
-    ('SAU', 'Saudi Arabia', 'MENA', 'High income', 'High income', false, true, true, true),
-    ('ARG', 'Argentina', 'Latin America & Caribbean', 'High income', 'High income', false, false, false, false)
+    ('DZA', 'Algeria', 'Algeria', 'MENA', 'Lower-middle income', 'Middle income', false, true, false, true),
+    ('EGY', 'Egypt, Arab Republic of', 'Egypt', 'MENA', 'Lower-middle income', 'Middle income', false, true, false, true),
+    ('ARE', 'United Arab Emirates', 'UAE', 'MENA', 'High income', 'High income', false, true, true, true),
+    ('SAU', 'Saudi Arabia', 'Saudi Arabia', 'MENA', 'High income', 'High income', false, true, true, true),
+    ('ARG', 'Argentina', 'Argentina', 'Latin America & Caribbean', 'High income', 'High income', false, false, false, false)
 ON CONFLICT (iso3) DO NOTHING;
 INSERT INTO indicators (code, name, theme, unit, definition, source_organization, license_note)
 VALUES

@@ -2,7 +2,7 @@
 
 A text-to-SQL analyst agent: ask a business question in plain language, get the SQL, rows, and a trace.
 
-Status: Phase 2 WDI data pipeline is in PR #6; the LangGraph agent is not built yet.
+Status: PR #9 data shape is implemented; the LangGraph agent is not built yet.
 
 Public repository for portfolio evaluation.
 
@@ -72,7 +72,7 @@ Swagger UI: open `/docs`, click **Authorize**, and paste the key. The Bearer sch
 CI runs on `pull_request` and `push` to main with Python 3.11, a Postgres 17 service, `ENV=test`, a dummy `API_KEYS`, the schema/roles/seed applied, and:
 
 ```powershell
-python -m pytest -q -m "not supabase"
+python -m pytest -ra -m "not supabase"
 ```
 
 The required CI check is named `test`; all `not supabase` tests must pass.
@@ -104,8 +104,22 @@ Verified 2026-12-17:
   connection limit of 20.
 - `countries` has 265 rows: 48 aggregates, 22 Arab League members, 6 GCC
   members, and 23 MENA economies; sources are in `curation/flag_sources.csv`.
-- `v_country_year` is a wide view with 30 indicator columns plus
-  `country_iso3`/`country_name`/`year`; use filtered lookups for it.
+- `observations` is sparse: **969,272** non-NULL rows, **0 NULLs**,
+  **1990–2025**, **0 pre-1990** rows. A missing row means “not observed”, not zero.
+- `coverage` has **29,743** country/indicator/year-gap rows and `year_spine`
+  has **36** years (1990–2025).
+- `country_aliases` has **456** aliases; **265** countries have `short_name`.
+  Aliases are English/Arabic; the loader is idempotent.
+- `v_country_year` is a **materialized view** with 30 indicator columns plus
+  `country_iso3`/`country_name`/`year` (33 columns) and **9,540 rows**
+  (265 countries × 36 years, only observed combinations). Refresh it after data changes.
+- Index strategy: `observations_pkey` plus
+  `observations_indicator_year_inc_idx (indicator_code, year) INCLUDE
+  (country_iso3, value)`. The old single-column indexes were dropped.
+- Size after reload: **122 MB** database, **240 MB** WAL (~**362 MB** total),
+  under the 500 MB Supabase limit.
+- Reload path and rollback: `docs/supabase-reload-plan.md`.
+- Data shape decisions: `docs/adr/0006-data-shape.md`; access model: ADR 0004.
 - Future tables/views inherit read access through default privileges; the
   read-only test proves a new table/view is SELECT-able by
   `agent_readonly` and not by `anon`/`authenticated`.

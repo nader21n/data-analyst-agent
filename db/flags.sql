@@ -27,4 +27,10 @@ SET is_mena = iso3 IN (
     'LBN','LBY','MLT','MAR','OMN','PAK','QAT','SAU','SYR','TUN',
     'ARE','PSE','YEM'
 );
+
+COMMENT ON COLUMN countries.is_mena IS
+    'World Bank Middle East & North Africa region (23 economies), including Iran, Israel, Malta, Afghanistan, and Pakistan.';
+COMMENT ON COLUMN countries.is_arab_league IS
+    'Official League of Arab States members (22 economies); a different set from MENA.';
+
 COMMIT;

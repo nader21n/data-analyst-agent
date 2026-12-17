@@ -1,6 +1,8 @@
 import csv
+import json
 import os
 from datetime import date
+from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
@@ -14,6 +16,13 @@ SELECTED = "curation/wdi_scored.csv"
 SERIES = "data/processed/wdi_raw/WDISeries.csv"
 COUNTRIES = "data/processed/wdi_raw/WDICountry.csv"
 LONG = "data/processed/wdi_observations_long.csv"
+MANIFEST = Path("data/raw/manifest.json")
+if not MANIFEST.exists():
+    raise SystemExit("manifest not found: data/raw/manifest.json")
+manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+release_date = date.fromisoformat(manifest["wdi_release_date"])
+source_url = manifest["url"]
+sha256 = manifest["sha256"]
 
 with open(SERIES, newline="", encoding="utf-8-sig") as f:
     series = {(r.get("Series Code") or "").strip(): r for r in csv.DictReader(f)}
@@ -44,19 +53,21 @@ with psycopg.connect(DSN) as conn:
             cur.execute(
                 """
                 INSERT INTO countries
-                  (iso3, name, region, income_group, lending_category,
-                   is_aggregate, is_arab_league, is_gcc, is_mena)
-                VALUES (%s,%s,%s,%s,%s,%s,false,false,false)
-                ON CONFLICT (iso3) DO UPDATE SET
-                  name=EXCLUDED.name,
-                  region=EXCLUDED.region,
-                  income_group=EXCLUDED.income_group,
-                  lending_category=EXCLUDED.lending_category,
-                  is_aggregate=EXCLUDED.is_aggregate
-                """,
+                                  (iso3, name, short_name, region, income_group, lending_category,
+                                   is_aggregate, is_arab_league, is_gcc, is_mena)
+                                VALUES (%s,%s,%s,%s,%s,%s,%s,false,false,false)
+                                ON CONFLICT (iso3) DO UPDATE SET
+                                  name=EXCLUDED.name,
+                                  short_name=EXCLUDED.short_name,
+                                  region=EXCLUDED.region,
+                                  income_group=EXCLUDED.income_group,
+                                  lending_category=EXCLUDED.lending_category,
+                                  is_aggregate=EXCLUDED.is_aggregate
+                                """,
                 (
                     code,
                     r.get("Long Name") or r.get("Short Name"),
+                    (r.get("Short Name") or r.get("Long Name") or "").strip(),
                     r.get("Region") or None,
                     r.get("Income Group") or None,
                     r.get("Lending category") or None,
@@ -109,25 +120,26 @@ with psycopg.connect(DSN) as conn:
 
         cur.execute(
             """
-            INSERT INTO dataset_metadata
-              (id, wdi_release_date, build_date, row_count, source_url, script_version, notes)
-            VALUES (1, %s, CURRENT_DATE, %s, %s, %s, %s)
-            ON CONFLICT (id) DO UPDATE SET
-              wdi_release_date=EXCLUDED.wdi_release_date,
-              build_date=EXCLUDED.build_date,
-              row_count=EXCLUDED.row_count,
-              source_url=EXCLUDED.source_url,
-              script_version=EXCLUDED.script_version,
-              notes=EXCLUDED.notes
-            """,
+    INSERT INTO dataset_metadata
+      (id, wdi_release_date, build_date, row_count, source_url, script_version, notes)
+    VALUES (1, %s, CURRENT_DATE, %s, %s, %s, %s)
+    ON CONFLICT (id) DO UPDATE SET
+      wdi_release_date=EXCLUDED.wdi_release_date,
+      build_date=EXCLUDED.build_date,
+      row_count=EXCLUDED.row_count,
+      source_url=EXCLUDED.source_url,
+      script_version=EXCLUDED.script_version,
+      notes=EXCLUDED.notes
+    """,
             (
-                date(2026, 11, 11),
+                release_date,
                 row_count,
-                "https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip",
-                "wdi-load-1",
-                f"full grid; countries=265; indicators={len(selected)}; NULLs={null_count}",
+                source_url,
+                "wdi-load-2",
+                f"sparse 1990+; countries={len(country_rows)}; indicators={len(selected)}; NULLs={null_count}; sha256={sha256}",
             ),
         )
+
         cur.execute("ANALYZE observations")
         cur.execute("COMMIT")
 

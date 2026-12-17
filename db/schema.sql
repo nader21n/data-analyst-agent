@@ -8,6 +8,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS countries (
     iso3 char(3) PRIMARY KEY,
     name text NOT NULL,
+    short_name text,
     region text,
     income_group text,
     lending_category text,
@@ -79,5 +80,20 @@ COMMENT ON COLUMN dataset_metadata.row_count IS 'Row count in observations at bu
 COMMENT ON COLUMN dataset_metadata.source_url IS 'Source URL for the downloaded file.';
 COMMENT ON COLUMN dataset_metadata.script_version IS 'Build script version.';
 COMMENT ON COLUMN dataset_metadata.notes IS 'Build notes/exclusions.';
+
+CREATE TABLE IF NOT EXISTS country_aliases (
+    alias text NOT NULL,
+    iso3 char(3) NOT NULL,
+    language text NOT NULL,
+    is_preferred boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (alias, language),
+    CONSTRAINT country_aliases_iso3_fk FOREIGN KEY (iso3)
+      REFERENCES countries (iso3),
+    CONSTRAINT country_aliases_language_ck
+      CHECK (language IN ('en', 'ar'))
+);
+
+CREATE INDEX IF NOT EXISTS country_aliases_lower_alias_idx
+    ON country_aliases (lower(alias), language);
 
 COMMIT;

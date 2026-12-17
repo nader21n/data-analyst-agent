@@ -28,10 +28,12 @@ def test_v_country_year_is_readable_by_agent_readonly():
 
             cur.execute(
                 """
-                SELECT count(*)
-                FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = 'v_country_year'
-                """
+                            SELECT count(*)
+                            FROM pg_attribute
+                            WHERE attrelid = 'public.v_country_year'::regclass
+                              AND attnum > 0
+                              AND NOT attisdropped
+                            """
             )
             row = cur.fetchone()
             assert row is not None
