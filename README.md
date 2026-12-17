@@ -79,6 +79,18 @@ The required CI check is named `test`; all `not supabase` tests must pass.
 
 Locally, `pytest -q` can also run database tests against Supabase. `tests/test_readonly.py` has 6 unmarked tests that use `DATABASE_URL_READONLY` locally but the Postgres service container in CI. They assert `>= 5` countries and `>= 30` observations, not an exact 5-country fixture, so they work with the live 265-economy database. CI points them at the Postgres 17 container via the `DATABASE_URL_ADMIN`/`DATABASE_URL_READONLY` env lines and applies the schema/roles/seed before pytest.
 
+## Deploy (Render)
+
+See [docs/deploy.md](docs/deploy.md) for the full Render setup.
+
+Quick list:
+- Runtime: Docker; health check: `/health`.
+- `ENV=render`
+- `API_KEYS=*** new key; generate it without printing and paste it into Render.
+- `DATABASE_URL_READONLY=<DATABASE_URL_READONLY> only; never add `DATABASE_URL_ADMIN` to Render.
+
+Free Render services spin down after 15 minutes idle; the first request can take about a minute (cold start). The app reads `$PORT`; the Dockerfile listens on `0.0.0.0:$PORT`.
+
 ## Database access
 
 - `agent_readonly` is SELECT-only, with `statement_timeout` 5s and a

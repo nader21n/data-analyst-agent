@@ -67,4 +67,4 @@ jobs:
         run: ruff format --check .
 
       - name: Pytest
-        run: python -m pytest -q -m "not supabase"
+        run: python -m pytest -ra -m "not supabase"
