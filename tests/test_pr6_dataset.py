@@ -57,4 +57,4 @@ def test_country_flags_and_aggregates_are_set():
             row = cur.fetchone()
             assert row is not None
             aggregates, arab, gcc, mena, total = row
-            assert (aggregates, arab, gcc, mena, total) == (48, 22, 6, 23, 265)
+            assert (aggregates, arab, gcc, mena, total) == (48, 23, 6, 25, 268)

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -36,14 +37,20 @@ def main() -> int:
         return 2
 
     failed = False
-    with httpx.Client(timeout=10.0, follow_redirects=False) as client:
+    # Render cold starts can take ~60s; allow one retry on transport errors/status 0.
+    with httpx.Client(timeout=60.0, follow_redirects=False) as client:
         for path, with_key, expected in CHECKS:
             headers = {"Authorization": f"Bearer {key}"} if with_key else {}
-            try:
-                response = client.get(BASE_URL + path, headers=headers)
-                status = response.status_code
-            except httpx.HTTPError:
-                status = 0
+            status = 0
+            for attempt in range(2):
+                try:
+                    response = client.get(BASE_URL + path, headers=headers)
+                    status = response.status_code
+                    break
+                except httpx.HTTPError:
+                    status = 0
+                    if attempt == 0:
+                        time.sleep(1)
             print(f"{path} key={'yes' if with_key else 'no'} status={status}")
             if status != expected:
                 failed = True
