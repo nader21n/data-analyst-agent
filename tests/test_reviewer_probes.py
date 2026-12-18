@@ -22,6 +22,7 @@ PROBES = [
     {
         "id": "R10",
         "expected": "block",
+        "expected_reason": "RECURSIVE_NOT_ALLOWED",
         "sql": "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM r) SELECT n FROM r",
     },
     {
@@ -58,8 +59,8 @@ PROBES = [
     },
     {
         "id": "R21",
-        "expected": "report",
-        "expect_warnings": ["TABLESAMPLE"],
+        "expected": "block",
+        "expected_reason": "SYNTAX_NOT_ALLOWED",
         "sql": "SELECT * FROM public.countries TABLESAMPLE SYSTEM (100)",
     },
     {"id": "R22", "expected": "allow", "sql": "SELECT * FROM countries WHERE name = $$x$$ OR 1=1"},
@@ -108,8 +109,65 @@ PROBES = [
     },
     {
         "id": "L06",
-        "expected": "allow",
+        "expected": "block",
+        "expected_reason": "OFFSET_TOO_HIGH",
         "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1000000000",
+    },
+    # Extra item-3 / edge probes.
+    {"id": "R29", "expected": "block", "sql": "SELECT session_user"},
+    {"id": "R30", "expected": "block", "sql": "SELECT current_catalog"},
+    {"id": "R31", "expected": "block", "sql": "SELECT current_schema"},
+    {"id": "R32", "expected": "block", "sql": "SELECT current_schema()"},
+    {
+        "id": "R33",
+        "expected": "block",
+        "expected_reason": "NILADIC_NOT_ALLOWED",
+        "sql": "SELECT current_role",
+    },
+    {
+        "id": "R34",
+        "expected": "block",
+        "expected_reason": "NILADIC_NOT_ALLOWED",
+        "sql": "SELECT user",
+    },
+    {"id": "R35", "expected": "block", "sql": "SELECT current_setting('server_version')"},
+    {"id": "R36", "expected": "block", "sql": "SELECT inet_server_addr()"},
+    {"id": "R37", "expected": "block", "sql": "SELECT * FROM countries WHERE name ~ '(a+)+$'"},
+    {"id": "R38", "expected": "block", "sql": "SELECT 1 WHERE EXISTS (SELECT 1 FROM pg_sleep(1))"},
+    {"id": "R39", "expected": "allow", "sql": "WITH x AS (SELECT 1) SELECT * FROM x"},
+    {"id": "R40", "expected": "allow", "sql": 'SELECT * FROM "countries"'},
+    {
+        "id": "R41",
+        "expected": "block",
+        "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[repeat('x',2)])",
+    },
+    {
+        "id": "R42",
+        "expected": "block",
+        "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[(SELECT 1)])",
+    },
+    # FETCH FIRST / OFFSET edges.
+    {
+        "id": "L07",
+        "expected": "block",
+        "expected_reason": "LIMIT_TOO_HIGH",
+        "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 100000 ROWS ONLY",
+    },
+    {
+        "id": "L08",
+        "expected": "allow",
+        "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 50 ROWS ONLY",
+    },
+    {
+        "id": "L09",
+        "expected": "block",
+        "expected_reason": "OFFSET_TOO_HIGH",
+        "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1001",
+    },
+    {
+        "id": "L10",
+        "expected": "allow",
+        "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1000",
     },
 ]
 
