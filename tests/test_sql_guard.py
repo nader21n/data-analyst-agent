@@ -104,6 +104,10 @@ def test_defense_in_depth_against_agent_readonly():
     with psycopg.connect(os.environ["DATABASE_URL_READONLY"]) as conn:
         conn.autocommit = False
         with conn.cursor() as cur:
+            # Direct execution bypasses the executor's 201-row cap, so give the
+            # read-only permission check a generous window; destructive and
+            # pg_sleep checks below still use their own tight timeouts.
+            cur.execute("SET LOCAL statement_timeout = '30s'")
             # Every guard-approved valid query must execute as agent_readonly.
             for row in valid:
                 cur.execute(row["sql"])

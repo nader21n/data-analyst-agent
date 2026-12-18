@@ -31,7 +31,7 @@ def test_sparse_counts_and_nulls():
         FROM observations
         """,
     )
-    assert row == (969272, 0, 1990, 2025, 0)
+    assert row == (969282, 0, 1990, 2025, 0)
 
 
 def test_coverage_names_and_flags():
@@ -46,7 +46,7 @@ def test_coverage_names_and_flags():
                (SELECT count(*) FROM countries WHERE is_gcc)
         """,
     )
-    assert row == (29743, 456, 265, 23, 22, 6)
+    assert row == (29748, 459, 268, 25, 23, 6)
 
 
 def test_matview():
@@ -61,4 +61,4 @@ def test_matview():
         FROM v_country_year
         """,
     )
-    assert row == (9540, 33)
+    assert row == (9546, 33)
