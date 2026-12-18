@@ -98,6 +98,15 @@ Verified 2026-12-17:
 - `/protected/ping` without key → 401; with key → 200
 - `/health/db` with key → 200 (`{"status":"ok","database":"ok"}`)
 
+After PR #10, `/protected/ping` with key was 200; `/health/db` with key initially returned 301 because a command omitted `https://`. Nader rotated the Render key as a precaution and reports everything works with the full `https://` URL.
+
+## Key rotation / live checks
+
+- Generate a new key **without displaying it** and write it directly to git-ignored `.env.render`.
+- Update Render `API_KEYS` with the new key, redeploy, clear the clipboard. The old key is dead.
+- **Never type keys in the terminal.** **Always use `https://`.**
+- `python scripts/live_check.py` reads `RENDER_API_KEY` from `.env.render` without printing it, refuses non-`https` URLs before a request, and prints only five statuses: `/health`, `/protected/ping` no key, `/protected/ping` key, `/health/db` no key, `/health/db` key.
+
 ## LLM layer
 
 - `app/llm.py`: interface, result, typed errors, Fake LLM.
@@ -108,6 +117,8 @@ Verified 2026-12-17:
 - `scripts/llm_smoke.py`: manual real smoke; not collected by CI. It prints provider/model/tokens/latency and a short reply only.
 - Smoke 2026-12-18: Groq `730.28 ms` (76/64/140), Google `516.22 ms` (6/1/7), fallback Groq `413.48 ms` (76/57/133).
 - Google `gemini-4-hydrogen` timed out; `gemini-2.5-flash` returned 404 for new users; `gemini-3.5-flash-lite` works.
+- Model names are **configuration**, not provider facts. `gemini-4-hydrogen` came from the pricing page read 2026-12-17 (docs lookup, not API check); Step 7 verified live on 2026-12-18 with `scripts/llm_smoke.py` (`4-hydrogen` timeout, `2.5-flash` 404, `3.5-flash-lite` 516.22 ms). Re-run the smoke script when models change.
+- Google unpaid tier uses submitted content/responses to improve products and human reviewers may read/annotate; do not submit sensitive data. EEA/CH/UK Paid-only wording is UNVERIFIED for the newest terms. Groq Services Agreement 4.2 prohibits training/fine-tuning on Inputs/Outputs unless explicitly permitted; inference data is not retained by default. Gemini stays the BACKUP provider.
 - Details: `docs/adr/0007-llm-layer.md`.
 
 ## Database access
@@ -136,6 +147,18 @@ Verified 2026-12-17:
   read-only test proves a new table/view is SELECT-able by
   `agent_readonly` and not by `anon`/`authenticated`.
 - See `docs/adr/0004-database-access-model.md` and `db/README.md`.
+
+## SQL guard (PR #11)
+
+- `app/sql_guard.py`: fail-closed parser guard. Input one SQL string; output allowed/rejected, reason codes, normalized SQL, relations, warnings. Any unexpected exception is rejected.
+- Parser: `sqlglot==30.41.0` (MIT, pure Python). `pglast` was rejected because it is GPL-3.0-or-later and incompatible with this proprietary repo. `sqlglot` parses/validates the AST; the guard returns re-rendered normalized SQL and the caller executes that normalized string. Residual parser-differential risk is recorded in ADR 0008.
+- Allowlist: only `public.countries`, `country_aliases`, `coverage`, `dataset_metadata`, `indicators`, `observations`, `v_country_year`, `year_spine`; CTE names defined in the query are allowed. A test fails when the allowlist drifts from the catalog.
+- Functions: deny by default; allow aggregates, window, math, string, date, COALESCE/NULLIF/GREATEST/LEAST, percentile_cont/disc, corr, stddev; no `generate_series`; no anonymous functions; safe casts only, no `reg*`.
+- Limits: max 4,000 chars, 4 subquery depth, 6 joins, LIMIT 200. Warns on `CROSS JOIN` and unfiltered `observations` scans.
+- Corpus: `tests/data/sql_attacks.jsonl` (60 attacks, 100% blocked with expected reasons) and `tests/data/sql_valid.jsonl` (40 valid queries, all allowed). Defense-in-depth test runs valid queries as `agent_readonly`, bypasses the guard for destructive samples and gets 42501, and gets 57014 for `pg_sleep` under `statement_timeout`.
+- Logs: reason code, SHA-256 prefix, length only; no SQL, prompts/answers, or secrets. Tests assert this.
+- `scripts/bench_sql_guard.py`: 100 queries × 25 iterations; p50 **0.439 ms**, p95 **1.855 ms**, max **94.166 ms** (cold/compile outlier).
+- Details: `docs/adr/0008-sql-guard.md`.
 
 ## License
 

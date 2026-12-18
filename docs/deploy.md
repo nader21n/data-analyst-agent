@@ -34,3 +34,26 @@ The admin URL stays on Nader's machine for migrations/seed only.
 - `GET /protected/ping` without key → 401; with key → 200.
 - `GET /health/db` with key → 200 (or 503 if DB is unavailable).
 - Render logs: no key or `Authorization` value.
+
+Use `python scripts/live_check.py` (reads `RENDER_API_KEY` from git-ignored `.env.render`; refuses non-`https` before a request; prints five status codes only).
+
+## Key rotation
+
+1. Generate a new key **without displaying it** and write it directly to git-ignored `.env.render`.
+2. Update Render `API_KEYS` with the new key.
+3. Redeploy.
+4. Verify with `https://` and `scripts/live_check.py`.
+5. Clear the clipboard. The old key is dead.
+
+Never type keys in the terminal. Always use `https://`. If a key may have travelled in clear text, rotate it as a precaution.
+
+## Local checks
+
+```powershell
+cd E:/AiEngineer/data-analyst-agent
+$env:PYTHONPATH = $null
+.\.venv311\Scripts\python.exe -c "import sys; print(sys.prefix)"
+.\.venv311\Scripts\python.exe -m pip check
+```
+
+`browser-harness` is not a project dependency; it lives in the Hermes runtime venv and appeared on `sys.path` via `PYTHONPATH`. With `env -u PYTHONPATH`, `pip check` is clean.
