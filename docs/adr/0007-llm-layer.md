@@ -23,8 +23,11 @@ Provider facts checked from official pages on 2026-12-17:
   - Free general-purpose model at check time was `gemini-4-hydrogen`; however smoke on 2026-12-18 timed out at 20s and 60s.
   - `gemini-2.5-flash` returned 404: "no longer available to new users"; Google recommended `gemini-3.5-flash-lite`.
   - `gemini-3.5-flash-lite` worked: `516 ms`, prompt=6, completion=1, total=7.
-  - Google free content may be used to improve products for some models; paid does not. The exact data-use status for `gemini-3.5-flash-lite` is UNVERIFIED from the pricing page.
-  - Google free-tier RPM/RPD/TPM is project/model-specific; the published page does not give a single Hydrogen table. Do not hardcode.
+  - Model names are **configuration**, not provider facts. `gemini-4-hydrogen` came from the Google Gemini API pricing page read on **2026-12-17**; that was a docs lookup, not an API/availability check. Step 7 verified live on **2026-12-18** with `scripts/llm_smoke.py`: `gemini-4-hydrogen` timed out at 20s and 60s; `gemini-2.5-flash` returned 404 (not available to new users); `gemini-3.5-flash-lite` worked (516.22 ms, 6/1/7). Re-run `scripts/llm_smoke.py` when models/limits change.
+    - Google free content may be used to improve products for some models; paid does not. **Gemini stays the BACKUP provider.**
+    - Google Terms (Gemini API Additional Terms, effective 2026-03-23): Unpaid Services use submitted content and responses to provide/improve/develop products and ML; **human reviewers may read/annotate/process**; do not submit sensitive/confidential/personal data. One version says EEA/Switzerland/UK users get Paid Services data terms even on unpaid quota; **UNVERIFIED whether the newest version keeps this**.
+    - Groq (Groq Services Agreement 4.2, read 2026-12-18): Groq is not permitted to use Inputs/Outputs for training/fine-tuning unless explicitly granted permission/instructed. Inference data is not retained by default; retained only for retention-required features or reliability/abuse (up to 30 days); ZDR available. Source: `https://console.groq.com/docs/legal/services-agreement` and `https://console.groq.com/docs/your-data`.
+    - Google free-tier RPM/RPD/TPM is project/model-specific; the published page does not give a single Hydrogen table. Do not hardcode.
 
 ## Decision
 
@@ -43,7 +46,7 @@ Provider facts checked from official pages on 2026-12-17:
 - Fewer dependencies than official SDKs; easy `httpx.MockTransport` tests.
 - Fallback verified: bad Groq base URL → Groq backup in ~331–413 ms.
 - Google `gemini-3.5-flash-lite` is the current working model; `gemini-4-hydrogen` timed out and `gemini-2.5-flash` is 404 for new users. Re-check model availability if the provider changes the catalog.
-- Google free data-use and exact limits remain UNVERIFIED for the chosen model.
+- Google unpaid-tier data-use is VERIFIED from the 2026-03-23 terms; the EEA/CH/UK Paid-only wording is UNVERIFIED for the newest version. Groq data-use is VERIFIED from the Services Agreement/your-data pages.
 - No agent/SQL execution yet; `/ask` waits for the SQL guard and LangGraph PRs.
 
 ## Smoke results (2026-12-18, 60s Google timeout)
@@ -55,7 +58,7 @@ Provider facts checked from official pages on 2026-12-17:
 
 ## Open questions / UNVERIFIED
 
-- Google data-use/free-tier status for `gemini-3.5-flash-lite`.
+- Whether the newest Gemini terms keep the EEA/Switzerland/UK Paid-only wording for unpaid quota.
 - Exact Groq account limits vs page plan labels.
 - Whether to add provider-specific timeouts (Google may need >20s in some conditions).
-- `gemini-4-hydrogen` availability/recheck; it is not the default now.
+- `gemini-4-hydrogen` availability/recheck; it is not the default now. `scripts/llm_smoke.py` is the check.
