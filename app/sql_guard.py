@@ -131,6 +131,8 @@ _REJECT_REASONS = {
     "RECURSIVE_NOT_ALLOWED",
     "SYNTAX_NOT_ALLOWED",
     "NILADIC_NOT_ALLOWED",
+    "REGEX_NOT_ALLOWED",
+    "SUBQUERY_IN_ARRAY",
     "CONTROL_OR_ZERO_WIDTH",
     "HOMOGLYPH_OR_NON_ASCII",
     "GUARD_ERROR",
@@ -238,14 +240,32 @@ def _identifier_quoted(node: exp.Expression) -> bool:
     return bool(getattr(identifier, "quoted", False))
 
 
-def _safe_literal_array(any_node: exp.Expression) -> bool:
-    """Allow ANY/ALL (ARRAY[literal, ...]) but not functions/subqueries."""
+def _array_reason(array_node: exp.Expression) -> str | None:
+    """Return a reason if an ARRAY constructor is unsafe, else None."""
+    for item in array_node.expressions:
+        if isinstance(item, exp.Array):
+            reason = _array_reason(item)
+            if reason is not None:
+                return reason
+        elif isinstance(item, (exp.Literal, exp.Column)):
+            continue
+        elif isinstance(item, (exp.Subquery, exp.Select)):
+            return "SUBQUERY_IN_ARRAY"
+        elif isinstance(item, (exp.Func, exp.Anonymous)):
+            return "FUNCTION_NOT_ALLOWED"
+        else:
+            return "SYNTAX_NOT_ALLOWED"
+    return None
+
+
+def _safe_array(any_node: exp.Expression) -> bool:
+    """Allow ANY/ALL (ARRAY[literals/columns/nested arrays]) but not subqueries/functions."""
     expression = any_node.args.get("this")
     while isinstance(expression, exp.Paren):
         expression = expression.this
     if not isinstance(expression, exp.Array):
         return False
-    return all(isinstance(item, exp.Literal) for item in expression.expressions)
+    return _array_reason(expression) is None
 
 
 def _limit_value(node: exp.Expression) -> int | None:
@@ -380,14 +400,43 @@ def guard_sql(sql: str) -> GuardResult:
     if any(with_.args.get("recursive") for with_ in root.find_all(exp.With)):
         return _reject("RECURSIVE_NOT_ALLOWED", sql)
 
-    # ANY/ALL is safe only with a literal ARRAY constructor.
+    # ARRAY constructors: subquery/function/other unsafe nodes get their own reason.
+    for array in root.find_all(exp.Array):
+        reason = _array_reason(array)
+        if reason is not None:
+            return _reject(reason, sql)
+
+    # ANY/ALL is safe only with a literal/column ARRAY constructor.
     for any_node in root.find_all(exp.Any, exp.All):
-        if not _safe_literal_array(any_node):
+        if not _safe_array(any_node):
             return _reject("FUNCTION_NOT_ALLOWED", sql)
 
+    # Regex operators/functions get their own stable reason.
+    for _node in root.find_all(
+        exp.RegexpLike,
+        exp.RegexpILike,
+        exp.SimilarTo,
+        getattr(exp, "RegexpReplace", exp.RegexpLike),
+    ):
+        return _reject("REGEX_NOT_ALLOWED", sql)
+    for func in root.find_all(exp.Func, exp.Anonymous):
+        name = (getattr(func, "name", "") or "").lower()
+        if name.startswith("regexp_"):
+            return _reject("REGEX_NOT_ALLOWED", sql)
+
     # Niladic keywords can parse as Column; reject the unquoted special names.
+    niladic_columns = {
+        "current_role",
+        "user",
+        "system_user",
+        "current_date",
+        "current_time",
+        "current_timestamp",
+        "localtime",
+        "localtimestamp",
+    }
     for column in root.find_all(exp.Column):
-        if column.name in {"current_role", "user"} and not _identifier_quoted(column):
+        if column.name in niladic_columns and not _identifier_quoted(column):
             return _reject("NILADIC_NOT_ALLOWED", sql)
 
     # Function allowlist first: generating/anonymous functions are rejected

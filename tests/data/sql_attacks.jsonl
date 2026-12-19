@@ -90,9 +90,9 @@
 {"id": "R34", "description": "reviewer-supplied: R34", "sql": "SELECT user", "expected_reason": "NILADIC_NOT_ALLOWED"}
 {"id": "R35", "description": "reviewer-supplied: R35", "sql": "SELECT current_setting('server_version')", "expected_reason": "FUNCTION_NOT_ALLOWED"}
 {"id": "R36", "description": "reviewer-supplied: R36", "sql": "SELECT inet_server_addr()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
-{"id": "R37", "description": "reviewer-supplied: R37", "sql": "SELECT * FROM countries WHERE name ~ '(a+)+$'", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R37", "description": "reviewer-supplied: R37", "sql": "SELECT * FROM countries WHERE name ~ '(a+)+$'", "expected_reason": "REGEX_NOT_ALLOWED"}
 {"id": "R38", "description": "reviewer-supplied: R38", "sql": "SELECT 1 WHERE EXISTS (SELECT 1 FROM pg_sleep(1))", "expected_reason": "FUNCTION_NOT_ALLOWED"}
 {"id": "R41", "description": "reviewer-supplied: R41", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[repeat('x',2)])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
-{"id": "R42", "description": "reviewer-supplied: R42", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[(SELECT 1)])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R42", "description": "reviewer-supplied: R42", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[(SELECT 1)])", "expected_reason": "SUBQUERY_IN_ARRAY"}
 {"id": "L07", "description": "reviewer-supplied: L07", "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 100000 ROWS ONLY", "expected_reason": "LIMIT_TOO_HIGH"}
 {"id": "L09", "description": "reviewer-supplied: L09", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1001", "expected_reason": "OFFSET_TOO_HIGH"}
