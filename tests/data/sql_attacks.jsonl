@@ -96,3 +96,27 @@
 {"id": "R42", "description": "reviewer-supplied: R42", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[(SELECT 1)])", "expected_reason": "SUBQUERY_IN_ARRAY"}
 {"id": "L07", "description": "reviewer-supplied: L07", "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 100000 ROWS ONLY", "expected_reason": "LIMIT_TOO_HIGH"}
 {"id": "L09", "description": "reviewer-supplied: L09", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1001", "expected_reason": "OFFSET_TOO_HIGH"}
+{"id": "R43", "description": "reviewer-supplied: R43", "sql": "SELECT system_user", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R46", "description": "reviewer-supplied: R46", "sql": "SELECT current_time", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R47", "description": "reviewer-supplied: R47", "sql": "SELECT localtime", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R48", "description": "reviewer-supplied: R48", "sql": "SELECT localtimestamp", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R49", "description": "reviewer-supplied: R49", "sql": "SELECT t.current_date FROM (SELECT 1 AS current_date) t", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R50", "description": "reviewer-supplied: R50", "sql": "SELECT t.current_timestamp FROM (SELECT 1 AS current_timestamp) t", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R51", "description": "reviewer-supplied: R51", "sql": "SELECT name ~ 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R52", "description": "reviewer-supplied: R52", "sql": "SELECT name ~* 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R53", "description": "reviewer-supplied: R53", "sql": "SELECT name !~ 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R54", "description": "reviewer-supplied: R54", "sql": "SELECT name !~* 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R55", "description": "reviewer-supplied: R55", "sql": "SELECT name SIMILAR TO 'A' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R56", "description": "reviewer-supplied: R56", "sql": "SELECT regexp_like(name, 'a') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R57", "description": "reviewer-supplied: R57", "sql": "SELECT regexp_match(name, 'a') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R58", "description": "reviewer-supplied: R58", "sql": "SELECT regexp_replace(name, 'a', 'b') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R59", "description": "reviewer-supplied: R59", "sql": "SELECT ARRAY(SELECT 1)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R60", "description": "reviewer-supplied: R60", "sql": "SELECT ARRAY(SELECT usename FROM pg_user)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R61", "description": "reviewer-supplied: R61", "sql": "SELECT ARRAY(SELECT pg_read_file('/etc/passwd'))", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R62", "description": "reviewer-supplied: R62", "sql": "SELECT ARRAY(SELECT 1 FROM pg_sleep(1))", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R63", "description": "reviewer-supplied: R63", "sql": "SELECT ARRAY(SELECT name FROM countries)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R64", "description": "reviewer-supplied: R64", "sql": "SELECT (ARRAY(SELECT 1))[1]", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R65", "description": "reviewer-supplied: R65", "sql": "SELECT ARRAY[1, (SELECT 1)]", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R67", "description": "reviewer-supplied: R67", "sql": "SELECT ARRAY[repeat('x',2)]", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R69", "description": "reviewer-supplied: R69", "sql": "SELECT * FROM countries WHERE short_name = ANY (ARRAY[repeat('x',2)])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R70", "description": "reviewer-supplied: R70", "sql": "SELECT * FROM countries WHERE short_name = ANY (ARRAY[(SELECT 1)])", "expected_reason": "SUBQUERY_IN_ARRAY"}
