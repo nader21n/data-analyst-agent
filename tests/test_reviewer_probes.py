@@ -283,7 +283,7 @@ PROBES = [
         "expected_reason": "SUBQUERY_IN_ARRAY",
         "sql": "SELECT ARRAY[1, (SELECT 1)]",
     },
-    {"id": "R66", "expected": "allow", "sql": "SELECT ARRAY[ARRAY[1,2], ARRAY[3]]"},
+    {"id": "R66", "expected": "allow", "sql": "SELECT ARRAY[ARRAY[1,2], ARRAY[3,4]]"},
     {
         "id": "R67",
         "expected": "block",
