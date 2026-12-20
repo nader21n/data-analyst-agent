@@ -47,5 +47,7 @@ class PostgresExecutor:
             return ExecutionResult(error="transient_db_error", transient=True)
         except psycopg.errors.InsufficientPrivilege:
             return ExecutionResult(error="permission_denied", transient=False)
+        except psycopg.errors.ReadOnlySqlTransaction:
+            return ExecutionResult(error="read_only_transaction", transient=False)
         except psycopg.Error as exc:
             return ExecutionResult(error=type(exc).__name__, transient=False)

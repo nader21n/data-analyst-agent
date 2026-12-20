@@ -11,6 +11,7 @@ Status: Implemented and unit-tested. Real Supabase integration not run in this s
   - `QueryCanceled` -> `query_canceled`, non-transient.
   - `SerializationFailure`/`DeadlockDetected` -> `transient_db_error`, transient.
   - `InsufficientPrivilege` -> `permission_denied`, non-transient.
+  - `ReadOnlySqlTransaction` -> `read_only_transaction`, non-transient.
   - other `psycopg.Error` -> class name, non-transient.
 - Empty SQL -> `empty_sql`.
 - `MAX_ROWS=200`; executor does not mutate the guard decision; the graph guards before execution.
