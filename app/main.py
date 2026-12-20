@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
+from app.agent.api import router as agent_router
 from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.db import close_readonly_pool, fetch_one
@@ -56,6 +57,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
 app = FastAPI(title="data-analyst-agent", version="0.1.0", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
+app.include_router(agent_router)
 
 settings = get_settings()
 logger.info(
