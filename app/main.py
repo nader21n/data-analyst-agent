@@ -59,6 +59,32 @@ app = FastAPI(title="data-analyst-agent", version="0.1.0", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
 app.include_router(agent_router)
 
+MAX_REQUEST_BODY_BYTES = 16_384
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path == "/ask":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.middleware("http")
+async def limit_request_body(request: Request, call_next):
+    if request.method == "POST":
+        try:
+            length = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            length = 0
+        if length > MAX_REQUEST_BODY_BYTES:
+            return JSONResponse({"detail": "payload too large"}, status_code=413)
+    return await call_next(request)
+
+
 settings = get_settings()
 logger.info(
     json.dumps(
@@ -75,6 +101,19 @@ logger.info(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/health/ready")
+def health_ready():
+    try:
+        fetch_one("SELECT 1")
+    except Exception:
+        logger.warning("health/ready unavailable")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "database": "unavailable"},
+        )
+    return {"status": "ok", "database": "ok"}
 
 
 @app.get(

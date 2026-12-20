@@ -52,7 +52,7 @@ Authorization: Bearer <API_KEY>
 - Keys must be at least 32 characters unless `ENV=test`.
 - The app keeps only SHA-256 digests in memory and compares against every configured key with `secrets.compare_digest`, with no early exit.
 - Missing/invalid keys get the same generic `401 Unauthorized` and `WWW-Authenticate: Bearer`; the key is never echoed or logged.
-- `/health` is public. `/health/db` and `/protected/ping` are protected. `/docs` and `/openapi.json` stay public for the portfolio demo.
+- `/health` and `/health/ready` are public. `/health/db` and `/protected/ping` are protected. `/docs` and `/openapi.json` stay public for the portfolio demo.
 - In production, send keys only over HTTPS. Rotate by changing `API_KEYS` and redeploying; there is one shared key, no identity/per-user revocation, and no rate limiting until Phase 5 (Redis).
 
 `curl.exe` example (replace the placeholder; do not put a real key in shell history):
@@ -159,10 +159,18 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - Allowlist: only `public.countries`, `country_aliases`, `coverage`, `dataset_metadata`, `indicators`, `observations`, `v_country_year`, `year_spine`; CTE names defined in the query are allowed. A test fails when the allowlist drifts from the catalog.
 - Functions: deny by default; allow aggregates, window, math, string, date, COALESCE/NULLIF/GREATEST/LEAST, percentile_cont/disc, corr, stddev; no `generate_series`; no anonymous functions; safe casts only, no `reg*`.
 - Limits: max 4,000 chars, 4 subquery depth, 6 joins (comma joins count), `LIMIT 200` (`FETCH FIRST n` treated as `LIMIT n`), `OFFSET <= 1000`; warns on `CROSS JOIN`, `COMMA_JOIN`, and unfiltered `observations` scans. Recursive CTEs, `TABLESAMPLE`, and unquoted `current_role`/`user` are rejected; unquoted identifiers fold to lowercase, quoted identifiers stay case-sensitive. `ANY/ALL` accepts only a literal `ARRAY[...]` constructor; functions/subqueries inside are rejected.
-- Corpus: `tests/data/sql_attacks.jsonl` (98 attacks, 100% blocked with expected reasons) and `tests/data/sql_valid.jsonl` (54 valid queries, all allowed). The 52 reviewer-supplied probes are included. Defense-in-depth test runs valid queries as `agent_readonly`, bypasses the guard for destructive samples and gets 42501, and gets 57014 for `pg_sleep` under `statement_timeout`; the valid loop uses a 30s local timeout because it bypasses the executor row cap.
+- Corpus: `tests/data/sql_attacks.jsonl` (122 attacks, 100% blocked with expected reasons) and `tests/data/sql_valid.jsonl` (58 valid queries, all allowed). The 80 reviewer-supplied probes are included. Defense-in-depth test runs valid queries as `agent_readonly`, bypasses the guard for destructive samples and gets 42501, and gets 57014 for `pg_sleep` under `statement_timeout`; the valid loop uses a 120s local timeout because it bypasses the executor row cap.
 - Logs: reason code, SHA-256 prefix, length only; no SQL, prompts/answers, or secrets. Tests assert this.
 - `scripts/bench_sql_guard.py`: 100 queries × 25 iterations; p50 **0.439 ms**, p95 **1.855 ms**, max **94.166 ms** (cold/compile outlier).
+- `scripts/eval_sql_guard.py`: committed corpora evaluation; current result **122/122 attacks blocked, 58/58 valid allowed, 0 failures**, p50 **0.561 ms**, p95 **2.683 ms**, max **20.403 ms**.
 - Details: `docs/adr/0008-sql-guard.md`.
+
+## Evaluation and production hardening (PR #12)
+
+- `scripts/eval_sql_guard.py` + `tests/test_eval_sql_guard.py` evaluate the committed corpora and fail on false positives/negatives or reason mismatches.
+- `/health/ready` is public and checks the DB; `/ask` gets security headers and `Cache-Control: no-store`; POST bodies over 16 KiB return 413.
+- Real `PostgresExecutor` integration verifies SELECT, 200-row truncation, and read-only denial. No rate limiting yet (Phase 5/Redis).
+- Details: `docs/adr/0013-evaluation-and-hardening.md`.
 
 ## License
 
