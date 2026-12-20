@@ -22,7 +22,8 @@ class Tracer:
             self.client = Langfuse(
                 public_key=settings.langfuse_public_key,
                 secret_key=settings.langfuse_secret_key,
-                host=settings.langfuse_host,
+                host=(settings.langfuse_host or settings.langfuse_base_url or "").rstrip("/")
+                or None,
             )
 
     @contextmanager

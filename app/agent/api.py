@@ -59,6 +59,11 @@ def get_schema_context() -> str:
         raise HTTPException(status_code=503, detail="Schema context is unavailable") from exc
 
 
+def _update_span(span: Any, output: Any) -> None:
+    if span is not None and hasattr(span, "update_output"):
+        span.update_output(output)
+
+
 def _rows(value: tuple[tuple, ...] | list[tuple]) -> list[list[Any]] | None:
     if not value:
         return None
@@ -89,8 +94,7 @@ async def ask_stream(
                     request_id=getattr(request.state, "request_id", ""),
                 ):
                     yield f"data: {json.dumps(chunk, ensure_ascii=False, default=str)}\n\n"
-                if span is not None:
-                    span.update_output({"status": "streamed"})
+                _update_span(span, {"status": "streamed"})
         except Exception:
             logger.exception("ask_stream_failed")
             yield 'event: error\ndata: {"error":"stream_failed"}\n\n'
@@ -121,8 +125,7 @@ async def ask(
                 schema_context=schema_context,
                 request_id=getattr(request.state, "request_id", ""),
             )
-            if span is not None:
-                span.update_output({"status": state["status"]})
+            _update_span(span, {"status": state["status"]})
         except LLMNotConfigured as exc:
             logger.warning("llm_not_configured: %s", exc)
             return AskResponse(status="EXECUTION_ERROR", error="llm_not_configured")

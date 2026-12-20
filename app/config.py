@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: str | None = None
     langfuse_host: str | None = None
+    langfuse_base_url: str | None = None
 
     llm_primary_provider: Literal["groq", "google"] = "groq"
     llm_backup_provider: Literal["groq", "google"] = "google"

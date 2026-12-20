@@ -7,3 +7,7 @@ Status: Implemented (optional; no-op without keys).
 - `app/main.py` flushes Langfuse on shutdown.
 - No keys in tests; the no-op path is the default here. Do not commit keys.
 - Langfuse v5 uses the OTel-based client API; the exact SDK version is pinned in requirements.
+
+## Env alias
+
+Accepts `LANGFUSE_HOST` or `LANGFUSE_BASE_URL`. `LANGFUSE_HOST` wins if both are set; a trailing slash is stripped.
