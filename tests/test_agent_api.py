@@ -68,6 +68,7 @@ def test_ask_refusal_never_executes(client: TestClient) -> None:
 
 
 def test_ask_passes_schema_context_to_llm() -> None:
+    reset_rate_limiter()
     llm = FakeLLM(responses=["SELECT name FROM countries LIMIT 10"])
     executor = FakeExecutor([ExecutionResult(rows=(("EGY",),))])
     app.dependency_overrides[get_llm] = lambda: llm

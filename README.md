@@ -53,7 +53,7 @@ Authorization: Bearer <API_KEY>
 - The app keeps only SHA-256 digests in memory and compares against every configured key with `secrets.compare_digest`, with no early exit.
 - Missing/invalid keys get the same generic `401 Unauthorized` and `WWW-Authenticate: Bearer`; the key is never echoed or logged.
 - `/health` and `/health/ready` are public. `/health/db` and `/protected/ping` are protected. `/docs` and `/openapi.json` stay public for the portfolio demo.
-- `/ask` limits questions to 500 characters and allows 5 requests per 60 seconds per client IP (first `X-Forwarded-For` IP when present, otherwise `client.host`). Excess returns clean `429` JSON with `Retry-After`. If `REDIS_URL` is set, the limiter uses Redis (shared across workers/instances, fixed 5/60s window); otherwise it is in-memory per process and restarts reset it. Redis errors return 503. Behind a proxy, the first XFF entry is trusted by design; clients can spoof it unless the proxy overwrites it.
+- `/ask` limits questions to 500 characters and allows 5 requests per 60 seconds per client IP (first `X-Forwarded-For` IP when present, otherwise `client.host`). Excess returns clean `429` JSON with `Retry-After`. If `REDIS_URL` is set, the limiter uses Redis (shared across workers/instances, fixed 5/60s window); otherwise it is in-memory per process and restarts reset it. Redis errors return 503. Live check on 2026-12-20: 5 allowed / 6th blocked against `redis://127.0.0.1:6379/0`. Behind a proxy, the first XFF entry is trusted by design; clients can spoof it unless the proxy overwrites it.
 
 `curl.exe` example (replace the placeholder; do not put a real key in shell history):
 

@@ -9,3 +9,7 @@ Status: Implemented (Redis backend; in-memory fallback when no REDIS_URL).
 - Tests use `fakeredis` for the Redis backend and the existing in-memory tests for the fallback.
 - Caveat: fixed window can allow a small burst at window boundaries. Sliding-window Redis would need a more atomic script/structure.
 - Compose includes a local Redis service; `REDIS_URL` is optional and should be set in production for distributed limits.
+
+## Live check
+
+2026-12-20: `REDIS_URL=redis://127.0.0.1:6379/0`, 5 allowed / 6th blocked, separate key allowed; test cleaned up its keys.

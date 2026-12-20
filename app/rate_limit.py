@@ -1,3 +1,4 @@
+import asyncio
 import math
 import threading
 import time
@@ -64,6 +65,11 @@ class RedisRateLimiter:
         if close is not None:
             await close()
 
+    async def clear(self) -> None:
+        keys = await self._redis.keys("ratelimit:*")
+        if keys:
+            await self._redis.delete(*keys)
+
 
 _rate_limiter: InMemoryRateLimiter | RedisRateLimiter | None = None
 
@@ -82,6 +88,23 @@ def _limiter(settings: Settings | None = None) -> InMemoryRateLimiter | RedisRat
 def reset_rate_limiter() -> None:
     global _rate_limiter
     _rate_limiter = None
+    settings = get_settings()
+    if not settings.redis_url:
+        return
+
+    async def clear() -> None:
+        client = redis_async.from_url(settings.redis_url, decode_responses=True)
+        try:
+            keys = await client.keys("ratelimit:*")
+            if keys:
+                await client.delete(*keys)
+        finally:
+            await client.aclose()
+
+    try:
+        asyncio.run(clear())
+    except RuntimeError:
+        pass
 
 
 def client_ip(request: Request) -> str:

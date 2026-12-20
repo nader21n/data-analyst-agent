@@ -77,6 +77,7 @@ def test_forwarded_for_uses_first_ip(client) -> None:
 
 def test_question_limit_is_500(client) -> None:
     client, _ = client
+    reset_rate_limiter()
     response = client.post(
         "/ask",
         json={"question": "a" * 501},
