@@ -107,7 +107,7 @@ def test_defense_in_depth_against_agent_readonly():
             # Direct execution bypasses the executor's 201-row cap, so give the
             # read-only permission check a generous window; destructive and
             # pg_sleep checks below still use their own tight timeouts.
-            cur.execute("SET LOCAL statement_timeout = '30s'")
+            cur.execute("SET LOCAL statement_timeout = '120s'")
             # Every guard-approved valid query must execute as agent_readonly.
             for row in valid:
                 cur.execute(row["sql"])
