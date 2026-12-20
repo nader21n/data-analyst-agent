@@ -1,9 +1,10 @@
+import json
 import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from app.agent.executor import Executor
-from app.agent.graph import run_agent
+from app.agent.graph import run_agent, run_agent_stream
 from app.agent.postgres_executor import PostgresExecutor
 from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
@@ -11,6 +12,7 @@ from app.llm import LLMClient, LLMNotConfigured
 from app.llm_clients import build_llm_client
 from app.schema_context import build_schema_context
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger("app.agent.api")
@@ -59,6 +61,36 @@ def _rows(value: tuple[tuple, ...] | list[tuple]) -> list[list[Any]] | None:
     if not value:
         return None
     return [list(row) for row in value]
+
+
+@router.post(
+    "/ask/stream",
+    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+)
+async def ask_stream(
+    payload: AskRequest,
+    request: Request,
+    llm: Annotated[LLMClient, Depends(get_llm)],
+    executor: Annotated[Executor, Depends(get_executor)],
+    schema_context: Annotated[str, Depends(get_schema_context)],
+) -> StreamingResponse:
+    async def events():
+        try:
+            async for chunk in run_agent_stream(
+                llm,
+                executor,
+                question=payload.question,
+                schema_context=schema_context,
+                request_id=getattr(request.state, "request_id", ""),
+            ):
+                yield f"data: {json.dumps(chunk, ensure_ascii=False, default=str)}\n\n"
+        except Exception:
+            logger.exception("ask_stream_failed")
+            yield 'event: error\ndata: {"error":"stream_failed"}\n\n'
+        else:
+            yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
 
 
 @router.post(

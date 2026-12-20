@@ -2,7 +2,7 @@
 
 A text-to-SQL analyst agent: ask a business question in plain language, get the SQL, rows, and a trace.
 
-Status: PR #9 data shape is implemented; the LangGraph agent is not built yet.
+Status: PR #12 LangGraph agent, `/ask`, `/ask/stream`, executor, evaluation, and production hardening are implemented. Langfuse, human approval, and rate limiting are documented gaps, not built.
 
 Public repository for portfolio evaluation.
 
@@ -171,6 +171,18 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - `/health/ready` is public and checks the DB; `/ask` gets security headers and `Cache-Control: no-store`; POST bodies over 16 KiB return 413.
 - Real `PostgresExecutor` integration verifies SELECT, 200-row truncation, and read-only denial. No rate limiting yet (Phase 5/Redis).
 - Details: `docs/adr/0013-evaluation-and-hardening.md`.
+
+## PR #12 status
+
+- LangGraph agent: generation, guard, bounded repair/retry, execution, truncation.
+- `POST /ask`: JSON result; `POST /ask/stream`: SSE updates (not token-level LLM streaming).
+- `PostgresExecutor`: READ ONLY, 5s timeout, 200-row cap via fetch 201, truncation, error mapping.
+- Evaluation: `scripts/eval_sql_guard.py` — 122/122 attacks blocked, 58/58 valid allowed, 0 failures.
+- Hardening: `/health/ready`, security headers, 16 KiB POST limit, `/ask` no-store.
+- Real DB integration: SELECT, row cap, and read-only denial verified on the live DB.
+- Known gaps: no rate limiting (Phase 5/Redis), no Langfuse, no human approval, no live LLM call in this session, raw rows in `/ask`.
+- Keep-alive: `python scripts/keep_alive.py` (public `/health`, https-only, one retry).
+- CV bullets: `docs/cv-bullets.md`.
 
 ## License
 

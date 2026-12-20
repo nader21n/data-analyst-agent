@@ -74,6 +74,37 @@ def build_graph(llm: LLMClient, executor: Executor):
     return graph.compile()
 
 
+async def run_agent_stream(
+    llm: LLMClient,
+    executor: Executor,
+    *,
+    question: str,
+    schema_context: str = "",
+    request_id: str = "",
+):
+    initial = {
+        "request_id": request_id,
+        "question": question,
+        "schema_context": schema_context,
+        "sql": None,
+        "guard_allowed": False,
+        "guard_reason": None,
+        "repair_needed": False,
+        "attempts": 0,
+        "repair_count": 0,
+        "execution_attempts": 0,
+        "execution_status": None,
+        "rows": (),
+        "truncated": False,
+        "last_error": None,
+        "final_answer": None,
+        "status": "RUNNING",
+    }
+    graph = build_graph(llm, executor)
+    async for chunk in graph.astream(initial, stream_mode="updates"):
+        yield chunk
+
+
 async def run_agent(
     llm: LLMClient,
     executor: Executor,
