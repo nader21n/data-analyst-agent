@@ -18,8 +18,10 @@ Status: Implemented and unit-tested. Real Supabase integration not run in this s
 ## API wiring
 
 `POST /ask` is wired in `app/agent/api.py` with injectable `get_llm` and `get_executor`
-dependencies. Tests override both with fakes. The default LLM dependency returns 503 until
-real provider wiring exists. The default executor is `PostgresExecutor`.
+dependencies. `get_llm` builds the real Groq/Google fallback client from settings; 
+`get_schema_context` builds the schema context from `DATABASE_URL_READONLY`.
+Tests override the dependencies with fakes. If no provider/schema DSN is configured, `/ask`
+fails closed with 503. The default executor is `PostgresExecutor`.
 
 ## Tests
 
@@ -29,6 +31,6 @@ real provider wiring exists. The default executor is `PostgresExecutor`.
 ## Boundary
 
 - Real DB/Supabase execution not run here.
-- Real LLM provider wiring and schema-context population are not wired.
+- Real live provider/DB calls were not run in this session; wiring is covered with MockTransport/fakes.
 - `/ask` returns raw rows; the executor contract is now explicit, but product/response shaping
   still needs review.

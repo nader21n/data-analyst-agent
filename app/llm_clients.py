@@ -17,6 +17,45 @@ from app.llm import (
 
 logger = logging.getLogger("app.llm_clients")
 
+_BASE_URLS = {
+    "groq": "https://api.groq.com/openai/v1",
+    "google": "https://generativelanguage.googleapis.com/v1beta/openai",
+}
+
+
+def build_llm_client(settings, *, transport: httpx.AsyncBaseTransport | None = None) -> LLMClient:
+    from app.config import Settings
+
+    if not isinstance(settings, Settings):
+        raise TypeError("settings must be an app.config.Settings instance")
+
+    clients: list[OpenAICompatibleClient] = []
+    for provider, model_key in (
+        (settings.llm_primary_provider, "groq_model"),
+        (settings.llm_backup_provider, "google_model"),
+    ):
+        try:
+            api_key = settings.require_llm_api_key(provider)
+        except LLMNotConfigured:
+            continue
+        clients.append(
+            OpenAICompatibleClient(
+                base_url=_BASE_URLS[provider],
+                api_key=api_key,
+                model=getattr(settings, model_key),
+                timeout_seconds=settings.llm_timeout_seconds,
+                max_tokens=settings.llm_max_tokens,
+                provider=provider,
+                transport=transport,
+            )
+        )
+
+    if not clients:
+        raise LLMNotConfigured("No LLM provider is configured")
+    if len(clients) == 1:
+        return clients[0]
+    return FallbackLLMClient(clients[0], clients[1])
+
 
 class OpenAICompatibleClient:
     def __init__(

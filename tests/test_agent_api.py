@@ -1,5 +1,5 @@
 import pytest
-from app.agent.api import get_executor, get_llm
+from app.agent.api import get_executor, get_llm, get_schema_context
 from app.agent.executor import ExecutionResult
 from app.llm import FakeLLM
 from app.main import app
@@ -26,6 +26,7 @@ def client():
     app.dependency_overrides[get_executor] = lambda: FakeExecutor(
         [ExecutionResult(rows=(("EGY",),))]
     )
+    app.dependency_overrides[get_schema_context] = lambda: "countries(id, name)"
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
@@ -62,3 +63,23 @@ def test_ask_refusal_never_executes(client: TestClient) -> None:
     assert body["status"] == "GUARD_REFUSED"
     assert body["refusal_reason"] == "RELATION_NOT_ALLOWED"
     assert executor.calls == []
+
+
+def test_ask_passes_schema_context_to_llm() -> None:
+    llm = FakeLLM(responses=["SELECT name FROM countries LIMIT 10"])
+    executor = FakeExecutor([ExecutionResult(rows=(("EGY",),))])
+    app.dependency_overrides[get_llm] = lambda: llm
+    app.dependency_overrides[get_executor] = lambda: executor
+    app.dependency_overrides[get_schema_context] = lambda: "countries(id, name)"
+
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/ask",
+            json={"question": "countries"},
+            headers={"Authorization": "Bearer test-key-1"},
+        )
+
+    assert response.status_code == 200
+    user_content = next(message.content for message in llm.calls[0] if message.role == "user")
+    assert "Schema context:" in user_content
+    assert "countries(id, name)" in user_content

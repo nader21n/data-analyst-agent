@@ -4,13 +4,15 @@ import logging
 
 import httpx
 import pytest
+from app.config import Settings
 from app.llm import (
     ChatMessage,
     LLMAuthError,
     LLMBadResponseError,
+    LLMNotConfigured,
     LLMRateLimitError,
 )
-from app.llm_clients import FallbackLLMClient, OpenAICompatibleClient
+from app.llm_clients import FallbackLLMClient, OpenAICompatibleClient, build_llm_client
 
 
 def _response(text: str = "hello world", prompt: int = 5, completion: int = 2):
@@ -328,3 +330,41 @@ def test_no_secrets_in_logs_or_exception_text(caplog):
     assert secret_prompt not in caplog.text
     assert secret_answer not in caplog.text
     assert "Bearer" not in caplog.text
+
+
+def _settings(
+    *, groq: str | None = "test-groq-key", google: str | None = "test-google-key"
+) -> Settings:
+    return Settings(
+        env="test",
+        api_keys="test-key-1",
+        groq_api_key=groq,
+        google_api_key=google,
+        llm_primary_provider="groq",
+        llm_backup_provider="google",
+    )
+
+
+def test_build_llm_client_single_provider_uses_groq() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json=_response("from groq"))
+
+    client = build_llm_client(
+        _settings(groq="test-groq-key", google=None), transport=httpx.MockTransport(handler)
+    )
+    try:
+        result = asyncio.run(client.complete([ChatMessage(role="user", content="question")]))
+    finally:
+        asyncio.run(client.aclose())
+
+    assert isinstance(client, OpenAICompatibleClient)
+    assert result.provider == "groq"
+    assert seen["url"].endswith("/openai/v1/chat/completions")
+
+
+def test_build_llm_client_requires_at_least_one_provider() -> None:
+    with pytest.raises(LLMNotConfigured):
+        build_llm_client(_settings(groq=None, google=None))
