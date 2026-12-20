@@ -34,10 +34,11 @@ Status: Implemented (graph + fake-driven tests). No `/ask`, no real LLM/DB/execu
 
 ## Boundary / not done
 
-- `POST /ask` is not wired.
-- Real LLM provider wiring is not wired.
-- Real DB/executor is not wired; Step 5 executor boundary is still missing.
-- A green graph test is not proof of API, real model, real DB, or executor behavior.
+- `POST /ask` is wired with injectable dependencies; the default LLM dependency returns 503 until real provider wiring is added.
+- The executor boundary (`PostgresExecutor`) is implemented: READ ONLY, 5s `SET LOCAL statement_timeout`, fetch 201/return 200, truncation.
+- Real provider wiring is not wired; schema context is still empty in `/ask`.
+- A green graph/API test with fakes is not proof of a real model or real Supabase DB behavior.
+
 
 ## Next
 
