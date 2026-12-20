@@ -9,6 +9,7 @@ from app.agent.api import router as agent_router
 from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.db import close_readonly_pool, fetch_one
+from app.observability import get_tracer
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -26,6 +27,7 @@ logger.setLevel(logging.INFO)
 async def lifespan(app: FastAPI):
     yield
     close_readonly_pool()
+    get_tracer().flush()
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):

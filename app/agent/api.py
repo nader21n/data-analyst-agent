@@ -10,6 +10,7 @@ from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.llm import LLMClient, LLMNotConfigured
 from app.llm_clients import build_llm_client
+from app.observability import get_tracer
 from app.rate_limit import require_rate_limit
 from app.schema_context import build_schema_context
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -75,16 +76,21 @@ async def ask_stream(
     executor: Annotated[Executor, Depends(get_executor)],
     schema_context: Annotated[str, Depends(get_schema_context)],
 ) -> StreamingResponse:
+    tracer = get_tracer(get_settings())
+
     async def events():
         try:
-            async for chunk in run_agent_stream(
-                llm,
-                executor,
-                question=payload.question,
-                schema_context=schema_context,
-                request_id=getattr(request.state, "request_id", ""),
-            ):
-                yield f"data: {json.dumps(chunk, ensure_ascii=False, default=str)}\n\n"
+            with tracer.trace("ask_stream", input={"question": payload.question}) as span:
+                async for chunk in run_agent_stream(
+                    llm,
+                    executor,
+                    question=payload.question,
+                    schema_context=schema_context,
+                    request_id=getattr(request.state, "request_id", ""),
+                ):
+                    yield f"data: {json.dumps(chunk, ensure_ascii=False, default=str)}\n\n"
+                if span is not None:
+                    span.update_output({"status": "streamed"})
         except Exception:
             logger.exception("ask_stream_failed")
             yield 'event: error\ndata: {"error":"stream_failed"}\n\n'
@@ -105,20 +111,24 @@ async def ask(
     executor: Annotated[Executor, Depends(get_executor)],
     schema_context: Annotated[str, Depends(get_schema_context)],
 ) -> AskResponse:
-    try:
-        state = await run_agent(
-            llm,
-            executor,
-            question=payload.question,
-            schema_context=schema_context,
-            request_id=getattr(request.state, "request_id", ""),
-        )
-    except LLMNotConfigured as exc:
-        logger.warning("llm_not_configured: %s", exc)
-        return AskResponse(status="EXECUTION_ERROR", error="llm_not_configured")
-    except Exception:
-        logger.exception("ask_failed")
-        return AskResponse(status="EXECUTION_ERROR", error="execution_failed")
+    tracer = get_tracer(get_settings())
+    with tracer.trace("ask", input={"question": payload.question}) as span:
+        try:
+            state = await run_agent(
+                llm,
+                executor,
+                question=payload.question,
+                schema_context=schema_context,
+                request_id=getattr(request.state, "request_id", ""),
+            )
+            if span is not None:
+                span.update_output({"status": state["status"]})
+        except LLMNotConfigured as exc:
+            logger.warning("llm_not_configured: %s", exc)
+            return AskResponse(status="EXECUTION_ERROR", error="llm_not_configured")
+        except Exception:
+            logger.exception("ask_failed")
+            return AskResponse(status="EXECUTION_ERROR", error="execution_failed")
 
     status = state["status"]
     refusal_reason = (
