@@ -4,6 +4,7 @@ import pytest
 from app.agent.api import get_llm
 from app.llm import FakeLLM
 from app.main import app
+from app.rate_limit import reset_rate_limiter
 from fastapi.testclient import TestClient
 
 DATABASE_URL_READONLY = os.getenv("DATABASE_URL_READONLY")
@@ -16,6 +17,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture()
 def client():
+    reset_rate_limiter()
     app.dependency_overrides.clear()
     with TestClient(app) as test_client:
         yield test_client

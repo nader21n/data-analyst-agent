@@ -10,6 +10,7 @@ from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.llm import LLMClient, LLMNotConfigured
 from app.llm_clients import build_llm_client
+from app.rate_limit import require_rate_limit
 from app.schema_context import build_schema_context
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -20,7 +21,7 @@ router = APIRouter()
 
 
 class AskRequest(BaseModel):
-    question: str = Field(..., min_length=1, max_length=4000)
+    question: str = Field(..., min_length=1, max_length=500)
 
 
 class AskResponse(BaseModel):
@@ -65,7 +66,7 @@ def _rows(value: tuple[tuple, ...] | list[tuple]) -> list[list[Any]] | None:
 
 @router.post(
     "/ask/stream",
-    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+    dependencies=[Depends(require_api_key), Depends(bearer_scheme), Depends(require_rate_limit)],
 )
 async def ask_stream(
     payload: AskRequest,
@@ -95,7 +96,7 @@ async def ask_stream(
 
 @router.post(
     "/ask",
-    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+    dependencies=[Depends(require_api_key), Depends(bearer_scheme), Depends(require_rate_limit)],
 )
 async def ask(
     payload: AskRequest,

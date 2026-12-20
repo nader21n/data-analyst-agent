@@ -3,6 +3,7 @@ from app.agent.api import get_executor, get_llm, get_schema_context
 from app.agent.executor import ExecutionResult
 from app.llm import FakeLLM
 from app.main import app
+from app.rate_limit import reset_rate_limiter
 from fastapi.testclient import TestClient
 
 
@@ -20,6 +21,7 @@ class FakeExecutor:
 
 @pytest.fixture()
 def client():
+    reset_rate_limiter()
     app.dependency_overrides[get_llm] = lambda: FakeLLM(
         responses=["SELECT name FROM countries LIMIT 10"]
     )

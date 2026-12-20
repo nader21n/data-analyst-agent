@@ -53,7 +53,7 @@ Authorization: Bearer <API_KEY>
 - The app keeps only SHA-256 digests in memory and compares against every configured key with `secrets.compare_digest`, with no early exit.
 - Missing/invalid keys get the same generic `401 Unauthorized` and `WWW-Authenticate: Bearer`; the key is never echoed or logged.
 - `/health` and `/health/ready` are public. `/health/db` and `/protected/ping` are protected. `/docs` and `/openapi.json` stay public for the portfolio demo.
-- In production, send keys only over HTTPS. Rotate by changing `API_KEYS` and redeploying; there is one shared key, no identity/per-user revocation, and no rate limiting until Phase 5 (Redis).
+- `/ask` limits questions to 500 characters and allows 5 requests per 60 seconds per client IP (first `X-Forwarded-For` IP when present, otherwise `client.host`). Excess returns clean `429` JSON with `Retry-After`. The limiter is in-memory per process, so restarts reset it and multiple workers do not share state; distributed limiting needs Redis/Phase 5. Behind a proxy, the first XFF entry is trusted by design; clients can spoof it unless the proxy overwrites it.
 
 `curl.exe` example (replace the placeholder; do not put a real key in shell history):
 
@@ -180,7 +180,7 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - Evaluation: `scripts/eval_sql_guard.py` — 122/122 attacks blocked, 58/58 valid allowed, 0 failures.
 - Hardening: `/health/ready`, security headers, 16 KiB POST limit, `/ask` no-store.
 - Real DB integration: SELECT, row cap, and read-only denial verified on the live DB.
-- Known gaps: no rate limiting (Phase 5/Redis), no Langfuse, no human approval, no live LLM call in this session, raw rows in `/ask`.
+- Known gaps: no distributed rate limiting (in-memory per process; Redis/Phase 5 for multi-worker), no Langfuse, no human approval, no live LLM call in this session, raw rows in `/ask`.
 - Keep-alive: `python scripts/keep_alive.py` (public `/health`, https-only, one retry).
 - CV bullets: `docs/cv-bullets.md`.
 
