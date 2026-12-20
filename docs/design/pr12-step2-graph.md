@@ -34,9 +34,9 @@ Status: Implemented (graph + fake-driven tests). No `/ask`, no real LLM/DB/execu
 
 ## Boundary / not done
 
-- `POST /ask` is wired with injectable dependencies; the default LLM dependency returns 503 until real provider wiring is added.
+- `POST /ask` is wired with injectable dependencies; the default LLM path builds the real Groq/Google fallback from settings.
 - The executor boundary (`PostgresExecutor`) is implemented: READ ONLY, 5s `SET LOCAL statement_timeout`, fetch 201/return 200, truncation.
-- Real provider wiring is not wired; schema context is still empty in `/ask`.
+- Schema context is loaded from `DATABASE_URL_READONLY` through `/ask`; real live calls were not run in this session.
 - A green graph/API test with fakes is not proof of a real model or real Supabase DB behavior.
 
 

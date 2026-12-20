@@ -1,11 +1,15 @@
 import logging
+from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from app.agent.executor import Executor
 from app.agent.graph import run_agent
 from app.agent.postgres_executor import PostgresExecutor
 from app.auth import bearer_scheme, require_api_key
+from app.config import get_settings
 from app.llm import LLMClient, LLMNotConfigured
+from app.llm_clients import build_llm_client
+from app.schema_context import build_schema_context
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -27,12 +31,28 @@ class AskResponse(BaseModel):
     error: str | None = None
 
 
-def get_llm() -> LLMClient:
-    raise HTTPException(status_code=503, detail="LLM is not configured")
+async def get_llm() -> AsyncIterator[LLMClient]:
+    try:
+        client = build_llm_client(get_settings())
+    except LLMNotConfigured as exc:
+        logger.warning("llm_not_configured: %s", exc)
+        raise HTTPException(status_code=503, detail="LLM is not configured") from exc
+    try:
+        yield client
+    finally:
+        await client.aclose()
 
 
 def get_executor() -> Executor:
     return PostgresExecutor()
+
+
+def get_schema_context() -> str:
+    try:
+        return build_schema_context().text
+    except Exception as exc:
+        logger.warning("schema_context_unavailable: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Schema context is unavailable") from exc
 
 
 def _rows(value: tuple[tuple, ...] | list[tuple]) -> list[list[Any]] | None:
@@ -50,13 +70,14 @@ async def ask(
     request: Request,
     llm: Annotated[LLMClient, Depends(get_llm)],
     executor: Annotated[Executor, Depends(get_executor)],
+    schema_context: Annotated[str, Depends(get_schema_context)],
 ) -> AskResponse:
     try:
         state = await run_agent(
             llm,
             executor,
             question=payload.question,
-            schema_context="",
+            schema_context=schema_context,
             request_id=getattr(request.state, "request_id", ""),
         )
     except LLMNotConfigured as exc:
