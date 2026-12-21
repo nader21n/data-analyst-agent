@@ -2,7 +2,7 @@
 
 A text-to-SQL analyst agent: ask a business question in plain language, get the SQL, rows, and a trace.
 
-Status: PR #12 LangGraph agent, `/ask`, `/ask/stream`, executor, evaluation, and production hardening are implemented. Langfuse, human approval, and rate limiting are documented gaps, not built.
+Status: PR #12 LangGraph agent, `/ask`, `/ask/stream`, executor, evaluation, production hardening, rate limiting, Langfuse integration, and final live demo docs are implemented. Human approval is not built. Production has no Redis, so rate limiting is in-memory per instance.
 
 Public repository for portfolio evaluation.
 
