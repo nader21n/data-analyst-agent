@@ -182,7 +182,9 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - Evaluation: `scripts/eval_sql_guard.py` — 122/122 attacks blocked, 58/58 valid allowed, 0 failures.
 - Hardening: `/health/ready`, security headers, 16 KiB POST limit, `/ask` no-store.
 - Real DB integration: SELECT, row cap, and read-only denial verified on the live DB.
-- Known gaps: Langfuse is optional and not configured in this session; no human approval; no live LLM call in this session; raw rows in `/ask`. Redis is implemented when `REDIS_URL` is set.
+- Live demo: `https://data-analyst-agent-qchd.onrender.com`; `scripts/demo_check.py` passed with `/ask` returning `200` / `TRUNCATED`.
+- Production currently has **no Redis**; rate limiting is in-memory per instance, so restarts reset it and multiple instances are not shared.
+- Known gaps: no human approval; raw rows in `/ask`; no distributed rate limiting; no video demo.
 - Keep-alive: `python scripts/keep_alive.py` (public `/health`, https-only, one retry).
 - CV bullets: `docs/cv-bullets.md`.
 

@@ -21,7 +21,7 @@ Set these in Render. Do not commit values.
 | `ENV` | `render` |
 | `API_KEYS` | New 32+ char key; rotate old if exposed. Comma-separated if multiple. |
 | `DATABASE_URL_READONLY` | Read-only DB URL only. Never add `DATABASE_URL_ADMIN` or `READONLY_DB_PASSWORD`. |
-| `REDIS_URL` | Managed Redis URL. Use provider's exact URL; `rediss://` if TLS. Needed for distributed rate limits. |
+| `REDIS_URL` | Optional. Current production has **no Redis**; rate limiting is in-memory per instance. If set, it enables distributed rate limiting. |
 | `LANGFUSE_PUBLIC_KEY` | Langfuse public key. |
 | `LANGFUSE_SECRET_KEY` | Langfuse secret key. |
 | `LANGFUSE_BASE_URL` | `https://us.cloud.langfuse.com` for Cloud. |
@@ -61,7 +61,7 @@ Then ask a real question on the live URL with a valid key. Expected:
 - `503 LLM is not configured` → provider key not set on Render.
 - `429` → rate limit working; wait `Retry-After`.
 
-Check Langfuse → Traces for `ask`. Check six rapid `/ask` requests for 429; with Redis the limit is shared, without Redis it is per worker.
+Check Langfuse → Traces for `ask`. Check six rapid `/ask` requests for 429. Current production has no Redis: the limit is in-memory per instance and resets on restart/redeploy; it is not shared across instances.
 
 ## Troubleshooting
 
