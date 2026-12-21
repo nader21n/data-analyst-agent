@@ -81,13 +81,16 @@ Locally, `pytest -q` can also run database tests against Supabase. `tests/test_r
 
 ## Deploy (Render)
 
-See [docs/deploy.md](docs/deploy.md) for the full Render setup.
+See [docs/production.md](docs/production.md) for the production runbook and [docs/deploy.md](docs/deploy.md) for the historical/local deploy notes.
 
 Quick list:
-- Runtime: Docker; health check: `/health`.
+- Runtime: native Python (no Dockerfile for production); health check `/health`.
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - `ENV=render`
 - `API_KEYS=*** new key; generate it without printing and paste it into Render.
-- `DATABASE_URL_READONLY=<DATABASE_URL_READONLY> only; never add `DATABASE_URL_ADMIN` to Render.
+- `DATABASE_URL_READONLY=<...> only; never add `DATABASE_URL_ADMIN` to Render.
+- Optional production: `REDIS_URL`, Langfuse keys/URL, and one LLM key (`GROQ_API_KEY` or `GOOGLE_API_KEY`).
 
 Free Render services spin down after 15 minutes idle; the first request can take about a minute (cold start). The app reads `$PORT`; the Dockerfile listens on `0.0.0.0:$PORT`.
 

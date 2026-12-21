@@ -1,5 +1,8 @@
 # Deploy to Render
 
+> Historical note: this file documents the earlier Docker-based setup. Production target is now native Python in [production.md](production.md). Keep the Docker files only for local/container experiments unless you explicitly need Docker again.
+
+
 ## Service
 
 - Runtime: Docker
