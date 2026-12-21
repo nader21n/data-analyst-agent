@@ -5,10 +5,9 @@ Status: production runbook. Deploy/verify is a human Render action; no secrets a
 ## Target
 
 - Python 3.11 (match `.venv311`).
-- Native Python on Render, not Docker.
-- Build: `pip install -r requirements.txt`
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Health check: `/health`
+- Docker on Render using `./Dockerfile`; keep the Dockerfile.
+- Port: `$PORT` (Render default `10000`); Dockerfile listens on `0.0.0.0:$PORT`.
+- Health check: `/health`.
 - No `--reload`.
 - Free tier: 512 MB / 0.1 CPU, spins down after idle; cold start ~1 minute.
 - Keep the same region for app, Redis, and database when possible.
@@ -37,13 +36,12 @@ Both `GROQ_API_KEY` and `GOOGLE_API_KEY` may be set; the app uses the primary an
 
 1. Render dashboard → New Web Service → connect the repo.
 2. Branch: `main`.
-3. Runtime: Python (native), not Docker.
-4. Build: `pip install -r requirements.txt`.
-5. Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-6. Health check path: `/health`.
-7. Add the env vars above. Do not paste secrets into this document or chat.
-8. Deploy. If the current service is Docker, changing runtime may require creating/replacing the service; keep the old service until the new one is green, then delete it if desired.
-9. Check logs for `Application startup complete` and no key/`Authorization` values.
+3. Runtime: Docker, using `./Dockerfile`.
+4. Build/start: use the Dockerfile; Render supplies `$PORT`.
+5. Health check path: `/health`.
+6. Add the env vars above. Do not paste secrets into this document or chat.
+7. Deploy. If the service is already Docker, redeploy the latest commit and keep the same service; no runtime switch.
+8. Check logs for `Application startup complete` and no key/`Authorization` values.
 
 ## Verify
 

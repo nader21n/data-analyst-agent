@@ -84,9 +84,8 @@ Locally, `pytest -q` can also run database tests against Supabase. `tests/test_r
 See [docs/production.md](docs/production.md) for the production runbook and [docs/deploy.md](docs/deploy.md) for the historical/local deploy notes.
 
 Quick list:
-- Runtime: native Python (no Dockerfile for production); health check `/health`.
-- Build: `pip install -r requirements.txt`
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Runtime: Docker (keep `Dockerfile`); health check `/health`.
+- Render uses the `Dockerfile`; no separate build/start commands.
 - `ENV=render`
 - `API_KEYS=*** new key; generate it without printing and paste it into Render.
 - `DATABASE_URL_READONLY=<...> only; never add `DATABASE_URL_ADMIN` to Render.
