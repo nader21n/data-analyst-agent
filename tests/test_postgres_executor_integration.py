@@ -7,8 +7,6 @@ from app.db import close_readonly_pool
 
 DATABASE_URL_READONLY = os.getenv("DATABASE_URL_READONLY")
 
-pytestmark = pytest.mark.supabase
-
 pytestmark = pytest.mark.skipif(
     not DATABASE_URL_READONLY,
     reason="DATABASE_URL_READONLY not set",
@@ -21,6 +19,7 @@ def close_pool():
     close_readonly_pool()
 
 
+@pytest.mark.supabase
 def test_executor_real_read_select() -> None:
     executor = PostgresExecutor()
 
@@ -36,7 +35,18 @@ def test_executor_real_read_select() -> None:
     assert result.truncated is False
 
 
-def test_executor_real_row_cap() -> None:
+def test_executor_row_cap_generated() -> None:
+    executor = PostgresExecutor()
+
+    result = asyncio.run(executor.execute("SELECT g FROM generate_series(1, 500) g"))
+
+    assert result.error is None
+    assert len(result.rows) == 200
+    assert result.truncated is True
+
+
+@pytest.mark.supabase
+def test_executor_real_dataset_row_cap() -> None:
     executor = PostgresExecutor()
 
     result = asyncio.run(
@@ -48,6 +58,7 @@ def test_executor_real_row_cap() -> None:
     assert result.truncated is True
 
 
+@pytest.mark.supabase
 def test_executor_real_read_only_denies_update() -> None:
     executor = PostgresExecutor()
 
