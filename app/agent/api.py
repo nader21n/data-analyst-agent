@@ -108,7 +108,12 @@ async def ask(
         status = "no_data"
     else:
         status = _STATUS_MAP.get(raw_status, "failed")
-    refusal_reason = state.get("guard_reason") if status in {"refused", "out_of_scope"} else None
+    if status == "out_of_scope":
+        refusal_reason = state.get("guard_reason") or "OUT_OF_SCOPE"
+    elif status == "refused":
+        refusal_reason = state.get("guard_reason")
+    else:
+        refusal_reason = None
     error = state.get("last_error") if status == "failed" else None
     return AskResponse(
         status=status,

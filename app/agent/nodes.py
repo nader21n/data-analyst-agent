@@ -11,6 +11,7 @@ MAX_EXECUTION_RETRIES = 1
 _SYSTEM_PROMPT = (
     "You are a SQL generator. Return only one SQL query. "
     "Do not include explanations, markdown fences, or multiple statements. "
+    "If the question is outside the supported schema, respond exactly OUT_OF_SCOPE with no SQL. "
     "Use the provided schema context. Never include secrets."
 )
 
@@ -25,6 +26,10 @@ def _extract_sql(text: str) -> str:
     if ";" in stripped:
         stripped = stripped.split(";", 1)[0]
     return stripped.strip()
+
+
+def _is_out_of_scope(text: str) -> bool:
+    return text.strip().upper() == "OUT_OF_SCOPE"
 
 
 def _messages(
@@ -54,6 +59,12 @@ async def normalize(state: AgentState) -> dict:
 async def generate(state: AgentState, llm: LLMClient) -> dict:
     messages = _messages(state["question"], state["schema_context"], None, None)
     result = await llm.complete(messages)
+    if _is_out_of_scope(result.text):
+        return {
+            "sql": None,
+            "attempts": state.get("attempts", 0) + 1,
+            "status": "OUT_OF_SCOPE",
+        }
     return {
         "sql": _extract_sql(result.text),
         "attempts": state.get("attempts", 0) + 1,
@@ -144,6 +155,10 @@ async def refuse(state: AgentState) -> dict:
 
 async def repair_limit(state: AgentState) -> dict:
     return _final(state, "REPAIR_LIMIT", "SQL repair limit reached; no safe query was produced.")
+
+
+async def out_of_scope(state: AgentState) -> dict:
+    return _final(state, "OUT_OF_SCOPE", "Question is outside the supported schema.")
 
 
 async def error(state: AgentState) -> dict:

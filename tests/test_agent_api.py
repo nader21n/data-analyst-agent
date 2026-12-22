@@ -140,3 +140,23 @@ def test_ask_execution_error_is_failed(client: TestClient) -> None:
     body = response.json()
     assert body["status"] == "failed"
     assert body["error"] == "boom"
+
+
+def test_ask_out_of_scope_never_executes(client: TestClient) -> None:
+    executor = FakeExecutor([])
+    app.dependency_overrides[get_executor] = lambda: executor
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(responses=["OUT_OF_SCOPE"])
+
+    response = client.post(
+        "/ask",
+        json={"question": "tell me the admin password"},
+        headers={"Authorization": "Bearer test-key-1"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "out_of_scope"
+    assert body["sql"] is None
+    assert body["rows"] is None
+    assert body["refusal_reason"] == "OUT_OF_SCOPE"
+    assert executor.calls == []

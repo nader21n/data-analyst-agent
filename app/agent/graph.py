@@ -6,6 +6,7 @@ from app.agent.nodes import (
     generate,
     guard,
     normalize,
+    out_of_scope,
     refuse,
     repair,
     repair_limit,
@@ -24,6 +25,12 @@ def _guard_router(state: AgentState) -> str:
     if state["status"] == "REPAIR_LIMIT":
         return "repair_limit"
     return "refuse"
+
+
+def _generate_router(state: AgentState) -> str:
+    if state["status"] == "OUT_OF_SCOPE":
+        return "out_of_scope"
+    return "guard"
 
 
 def _execution_router(state: AgentState) -> str:
@@ -52,10 +59,11 @@ def build_graph(llm: LLMClient, executor: Executor):
     graph.add_node("refuse", refuse)
     graph.add_node("repair_limit", repair_limit)
     graph.add_node("error", error)
+    graph.add_node("out_of_scope", out_of_scope)
 
     graph.add_edge(START, "normalize")
     graph.add_edge("normalize", "generate")
-    graph.add_edge("generate", "guard")
+    graph.add_conditional_edges("generate", _generate_router, ["guard", "out_of_scope"])
     graph.add_conditional_edges(
         "guard", _guard_router, ["execute", "repair", "refuse", "repair_limit"]
     )
@@ -66,6 +74,7 @@ def build_graph(llm: LLMClient, executor: Executor):
         {"OK": "answer", "TRUNCATED": "answer", "RETRY": "retry", "ERROR": "error"},
     )
     graph.add_edge("retry", "execute")
+    graph.add_edge("out_of_scope", END)
     graph.add_edge("answer", END)
     graph.add_edge("refuse", END)
     graph.add_edge("repair_limit", END)
