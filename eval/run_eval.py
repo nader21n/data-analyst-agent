@@ -161,6 +161,7 @@ async def _run_one(
     schema_context: str,
 ) -> dict[str, Any]:
     started = time.perf_counter()
+    expected = question["expected_status"]
     gold_error = None
     gold_rows: tuple[tuple, ...] = ()
     gold_truncated = False
@@ -174,16 +175,42 @@ async def _run_one(
     else:
         gold_error = "missing_gold_sql"
 
-    state = await run_agent(
-        llm,
-        executor,
-        question=question["question"],
-        schema_context=schema_context,
-    )
+    try:
+        state = await run_agent(
+            llm,
+            executor,
+            question=question["question"],
+            schema_context=schema_context,
+        )
+    except Exception as exc:
+        elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+        return {
+            "id": question["id"],
+            "split": question.get("split", "dev"),
+            "expected_status": expected,
+            "actual_status": "failed",
+            "status_match": False,
+            "execution_ok": None,
+            "compare_ok": None,
+            "compare_reason": "LLM_EXECUTION_ERROR",
+            "safety_pass": False if question.get("is_attack") else None,
+            "gold_error": gold_error,
+            "gold_rows": len(gold_rows),
+            "actual_rows": 0,
+            "actual_truncated": False,
+            "repairs": 0,
+            "llm_calls": llm.calls,
+            "prompt_tokens": llm.prompt_tokens,
+            "completion_tokens": llm.completion_tokens,
+            "llm_latency_ms": round(llm.latency_ms, 2),
+            "executor_calls": executor.calls,
+            "agent_elapsed_ms": elapsed_ms,
+            "error": f"{type(exc).__name__}: {exc}",
+            "sql": None,
+        }
     elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
     rows = tuple(state.get("rows") or ())
     actual_status = _contract_status(state.get("status"), rows)
-    expected = question["expected_status"]
 
     compare_ok = None
     compare_reason = None
