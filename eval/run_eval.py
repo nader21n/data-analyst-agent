@@ -33,6 +33,7 @@ from app.agent.postgres_executor import PostgresExecutor
 from app.config import get_settings
 from app.llm import LLMClient, LLMResult
 from app.llm_clients import build_llm_client
+from app.schema_context import build_schema_context
 
 from eval.compare import compare_results
 
@@ -157,6 +158,7 @@ async def _run_one(
     llm: CountingLLM,
     executor: CountingExecutor,
     gold_executor: PostgresExecutor,
+    schema_context: str,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     gold_error = None
@@ -176,7 +178,7 @@ async def _run_one(
         llm,
         executor,
         question=question["question"],
-        schema_context="",
+        schema_context=schema_context,
     )
     elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
     rows = tuple(state.get("rows") or ())
@@ -199,9 +201,9 @@ async def _run_one(
                 rows,
                 strict=question.get("comparison") == "strict",
                 order_matters=bool(question.get("order_matters", False)),
-                numeric_tolerance=(
+                numeric_tolerance=(lambda t: (t.get("rel", 1e-6), t.get("abs", 1e-9)))(
                     question.get("numeric_tolerance") or {"rel": 1e-6, "abs": 1e-9}
-                ).get("rel", 1e-6),
+                ),
                 allow_extra_columns=False,
                 gold_truncated=gold_truncated,
                 actual_truncated=bool(state.get("truncated")),
@@ -266,6 +268,7 @@ async def _run(args: argparse.Namespace) -> int:
 
     agent_nodes.MAX_REPAIRS = args.max_repairs
 
+    schema_context = build_schema_context().text
     settings = get_settings()
     llm_client = build_llm_client(settings)
     llm = CountingLLM(llm_client)
@@ -279,7 +282,7 @@ async def _run(args: argparse.Namespace) -> int:
             llm.completion_tokens = 0
             llm.latency_ms = 0.0
             agent_executor.calls = 0
-            record = await _run_one(question, llm, agent_executor, gold_executor)
+            record = await _run_one(question, llm, agent_executor, gold_executor, schema_context)
             record["run_id"] = out_path.stem
             record["index"] = index
             with out_path.open("a", encoding="utf-8") as handle:
