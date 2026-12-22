@@ -179,6 +179,8 @@ def render_schema_context(
         "Use public.observations.value for exact indicator values. "
         "Join public.indicators on indicator_code = code and public.countries on country_iso3 = iso3. "
         "Use full indicator codes; do not use ILIKE name patterns when a code is known. "
+        "Use public.countries.short_name for common English names; name is the official name, "
+        "not the common label. Use country_iso3 when known; use country_aliases for Arabic. "
         "v_country_year is a convenience materialized view; it can be stale or use different columns; "
         "do not use it for exact answers unless the question explicitly asks for it."
     )
