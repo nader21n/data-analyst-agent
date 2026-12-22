@@ -1,11 +1,22 @@
+import os
 import pathlib
 
 import psycopg
 import pytest
 
-from db_env import require_db_env
+from db_env import validate_test_admin_url
 
-ADMIN_URL, READONLY_URL = require_db_env(module_level=True)
+ADMIN_URL = os.getenv("TEST_DATABASE_URL_ADMIN") or ""
+READONLY_URL = os.getenv("DATABASE_URL_READONLY") or ""
+pytestmark = [
+    pytest.mark.supabase,
+    pytest.mark.skipif(
+        not ADMIN_URL or not READONLY_URL,
+        reason="TEST_DATABASE_URL_ADMIN/DATABASE_URL_READONLY not set",
+    ),
+]
+if ADMIN_URL:
+    validate_test_admin_url(ADMIN_URL)
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 

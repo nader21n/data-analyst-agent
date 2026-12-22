@@ -91,6 +91,7 @@ def test_mutation_stability():
     assert decisions == [True, True, True, True, True]
 
 
+@pytest.mark.supabase
 @pytest.mark.skipif(not os.getenv("DATABASE_URL_READONLY"), reason="DATABASE_URL_READONLY not set")
 def test_defense_in_depth_against_agent_readonly():
     valid = _read_jsonl(VALID)
