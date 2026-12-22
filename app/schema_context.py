@@ -211,8 +211,14 @@ def build_schema_context(
 
     with psycopg.connect(dsn) as conn:
         objects = load_schema(conn, schema=schema)
+        indicator_rows = conn.execute(
+            "SELECT code, name FROM public.indicators ORDER BY code"
+        ).fetchall()
 
     text = render_schema_context(objects, max_chars=max_chars)
+    if indicator_rows:
+        indicator_map = "\n".join(f"- {code}: {name}" for code, name in indicator_rows)
+        text = text + "\n\npublic.indicators (code/name map):\n" + indicator_map
     return SchemaContext(
         text=text,
         chars=len(text),
