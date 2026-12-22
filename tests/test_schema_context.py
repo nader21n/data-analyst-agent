@@ -4,14 +4,21 @@ import psycopg
 import pytest
 from app.schema_context import build_schema_context
 
-ADMIN_URL = os.getenv("DATABASE_URL_ADMIN")
-READONLY_URL = os.getenv("DATABASE_URL_READONLY")
+from db_env import validate_test_admin_url
+
+ADMIN_URL = os.getenv("TEST_DATABASE_URL_ADMIN") or ""
+READONLY_URL = os.getenv("DATABASE_URL_READONLY") or ""
 FIXTURE_SCHEMA = "schema_context_fixture"
 
-pytestmark = pytest.mark.skipif(
-    not ADMIN_URL or not READONLY_URL,
-    reason="DATABASE_URL_ADMIN/READONLY not set",
-)
+pytestmark = [
+    pytest.mark.supabase,
+    pytest.mark.skipif(
+        not ADMIN_URL or not READONLY_URL,
+        reason="TEST_DATABASE_URL_ADMIN/DATABASE_URL_READONLY not set",
+    ),
+]
+if ADMIN_URL:
+    validate_test_admin_url(ADMIN_URL)
 
 
 @pytest.fixture

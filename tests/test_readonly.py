@@ -1,9 +1,11 @@
+import os
+
 import psycopg
 import pytest
 
-from db_env import require_db_env
+READONLY_URL = os.getenv("DATABASE_URL_READONLY") or ""
 
-ADMIN_URL, READONLY_URL = require_db_env(module_level=True)
+pytestmark = pytest.mark.skipif(not READONLY_URL, reason="DATABASE_URL_READONLY not set")
 
 
 def _execute(url: str, sql: str) -> None:

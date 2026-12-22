@@ -5,13 +5,17 @@ import psycopg
 import psycopg.sql
 import pytest
 
-ADMIN_URL = os.getenv("DATABASE_URL_ADMIN") or ""
+from db_env import validate_test_admin_url
+
+ADMIN_URL = os.getenv("TEST_DATABASE_URL_ADMIN") or ""
 READONLY_URL = os.getenv("DATABASE_URL_READONLY") or ""
 
 pytestmark = pytest.mark.supabase
 
 if not ADMIN_URL or not READONLY_URL:
-    pytest.skip("DATABASE_URL_ADMIN/READONLY not set", allow_module_level=True)
+    pytest.skip("TEST_DATABASE_URL_ADMIN/DATABASE_URL_READONLY not set", allow_module_level=True)
+if ADMIN_URL:
+    validate_test_admin_url(ADMIN_URL)
 
 
 def test_future_table_and_view_are_readable_by_agent_readonly():
