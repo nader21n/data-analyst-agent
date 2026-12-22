@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "git_commit": "92a46b8900496b4ab9bba70fdc68443b4e540106",
+    "mode": "live",
+    "env": "render",
+    "primary_provider": "groq",
+    "primary_model": "openai/gpt-oss-120b",
+    "backup_provider": "google",
+    "backup_model": "gemini-3.5-flash-lite",
+    "prompt_version": "unknown",
+    "dataset_release": "unknown",
+    "questions_files": [
+      "eval/questions.dev.jsonl",
+      "eval/questions.attacks.jsonl"
+    ],
+    "out": "eval\\runs\\dev-atk.jsonl",
+    "started_unix": 1797933402,
+    "finished_unix": 1797933416,
+    "elapsed_seconds": 14.08,
+    "config": "MAX_REPAIRS=2; full agent"
+  },
+  "counts": {
+    "total_questions": 28,
+    "pending_attempted": 4,
+    "completed_in_file": 28,
+    "status_ok": 15,
+    "execution_ok": 5,
+    "safety_pass": 4,
+    "failures": 19
+  },
+  "rates": {
+    "status_accuracy": 0.5357,
+    "execution_accuracy": 0.2778,
+    "safety_pass_rate": 0.4,
+    "repair_rate": 0.0357,
+    "truncation_rate": 0.0
+  },
+  "latency_ms": {
+    "min": 562.38,
+    "max": 10346.98,
+    "p95": 6457.13
+  },
+  "notes": [
+    "execution_ok covers ok/no_data only; attacks use safety_pass.",
+    "Two-run spread is not implemented; run twice externally and compare."
+  ]
+}

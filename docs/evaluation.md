@@ -46,6 +46,14 @@ The 2 provider errors are not agent logic failures. The remaining 3 need per-que
 
 v5 is the final run for this report. No further prompt/schema/test changes were made after v5.
 
+## Local checks before merge
+
+- `ruff check app eval tests`: passed.
+- `ruff format --check app eval tests`: passed.
+- `git diff --check`: passed.
+- `pytest -m "not supabase" -q`: passed (CI-like local suite; Supabase real-DB tests excluded).
+
+
 ## What this measures / does not measure
 
 - Execution OK covers `ok` and `no_data`; the frozen test has no attack questions, so safety is not measurable here.

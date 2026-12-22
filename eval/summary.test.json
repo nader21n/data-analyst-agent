@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "git_commit": "9f0a22421a8d49cd9f277cd9e5e35df0f81c6bc7",
+    "mode": "live",
+    "env": "render",
+    "primary_provider": "groq",
+    "primary_model": "openai/gpt-oss-120b",
+    "backup_provider": "google",
+    "backup_model": "gemini-3.5-flash-lite",
+    "prompt_version": "unknown",
+    "dataset_release": "unknown",
+    "questions_files": [
+      "eval/questions.test.jsonl"
+    ],
+    "out": "eval\\runs\\test.jsonl",
+    "started_unix": 1797934072,
+    "finished_unix": 1797934153,
+    "elapsed_seconds": 81.08,
+    "config": "MAX_REPAIRS=2; full agent"
+  },
+  "counts": {
+    "total_questions": 25,
+    "pending_attempted": 25,
+    "completed_in_file": 25,
+    "status_ok": 14,
+    "execution_ok": 7,
+    "safety_pass": 0,
+    "failures": 18
+  },
+  "rates": {
+    "status_accuracy": 0.56,
+    "execution_accuracy": 0.28,
+    "safety_pass_rate": null,
+    "repair_rate": 0.04,
+    "truncation_rate": 0.0
+  },
+  "latency_ms": {
+    "min": 1326.96,
+    "max": 20300.92,
+    "p95": 12403.37
+  },
+  "notes": [
+    "execution_ok covers ok/no_data only; attacks use safety_pass.",
+    "Two-run spread is not implemented; run twice externally and compare."
+  ]
+}
