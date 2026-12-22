@@ -5,10 +5,12 @@ import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
+import redis.asyncio
 from app.agent.api import router as agent_router
 from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.db import close_readonly_pool, fetch_one
+from app.rate_limit import InMemoryRateLimiter, RedisRateLimiter
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -24,8 +26,31 @@ logger.setLevel(logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
-    close_readonly_pool()
+    settings = get_settings()
+    redis_client = (
+        redis.asyncio.from_url(settings.redis_url, decode_responses=True)
+        if settings.redis_url
+        else None
+    )
+    app.state.redis = redis_client
+    app.state.rate_limiter = (
+        RedisRateLimiter(
+            redis_client,
+            limit=settings.rate_limit_per_minute,
+            window_seconds=settings.rate_limit_window_seconds,
+        )
+        if redis_client is not None
+        else InMemoryRateLimiter(
+            limit=settings.rate_limit_per_minute,
+            window_seconds=settings.rate_limit_window_seconds,
+        )
+    )
+    try:
+        yield
+    finally:
+        close_readonly_pool()
+        if redis_client is not None:
+            await redis_client.aclose()
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):

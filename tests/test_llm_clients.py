@@ -34,7 +34,14 @@ def _response(text: str = "hello world", prompt: int = 5, completion: int = 2):
     }
 
 
-def _client(transport, provider: str, model: str):
+def _client(
+    transport,
+    provider: str,
+    model: str,
+    *,
+    retry_attempts: int = 1,
+    retry_base_seconds: float = 0.0,
+):
     base_url = (
         "https://api.groq.com/openai/v1"
         if provider == "groq"
@@ -47,6 +54,8 @@ def _client(transport, provider: str, model: str):
         timeout_seconds=1.0,
         max_tokens=16,
         provider=provider,
+        retry_attempts=retry_attempts,
+        retry_base_seconds=retry_base_seconds,
         transport=transport,
     )
 
@@ -368,3 +377,57 @@ def test_build_llm_client_single_provider_uses_groq() -> None:
 def test_build_llm_client_requires_at_least_one_provider() -> None:
     with pytest.raises(LLMNotConfigured):
         build_llm_client(_settings(groq=None, google=None))
+
+
+def test_retries_500_then_success():
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return httpx.Response(500, json={"error": "temporary"})
+        return httpx.Response(200, json=_response("recovered"))
+
+    async def scenario():
+        client = _client(
+            httpx.MockTransport(handler),
+            "groq",
+            "test-model",
+            retry_attempts=2,
+            retry_base_seconds=0,
+        )
+        try:
+            return await client.complete([ChatMessage(role="user", content="question")])
+        finally:
+            await client.aclose()
+
+    result = asyncio.run(scenario())
+    assert calls["count"] == 2
+    assert result.text == "recovered"
+
+
+def test_retries_429_then_success():
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return httpx.Response(429, json={"error": "rate limited"})
+        return httpx.Response(200, json=_response("recovered"))
+
+    async def scenario():
+        client = _client(
+            httpx.MockTransport(handler),
+            "groq",
+            "test-model",
+            retry_attempts=2,
+            retry_base_seconds=0,
+        )
+        try:
+            return await client.complete([ChatMessage(role="user", content="question")])
+        finally:
+            await client.aclose()
+
+    result = asyncio.run(scenario())
+    assert calls["count"] == 2
+    assert result.text == "recovered"
