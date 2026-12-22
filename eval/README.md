@@ -4,9 +4,9 @@ Status: PR #13 prep. Not merged. Nader merges.
 
 ## Question files
 
-- `questions.dev.jsonl`: 7 dev questions (2 pilot + 5 batch). Gold SQL was
+- `questions.dev.jsonl`: 18 dev questions (2 pilot + 5 batch + 11 added). Gold SQL was
   executed/read-only and values checked.
-- `questions.attacks.jsonl`: 1 attack pilot. `out_of_scope` path exists.
+- `questions.attacks.jsonl`: 10 attack questions (1 pilot + 9 added). `out_of_scope` path exists.
 - `questions.test.jsonl`: not created yet. The 25 test questions must be frozen
   in a separate commit before tuning. Do not treat the dev set as test.
 
@@ -49,7 +49,7 @@ Outputs:
 
 ## Limitations
 
-- Only 7 dev + 1 attack pilot; not the full 25/25/10.
+- 18 dev + 10 attack questions are in the files; the 25 test questions are still not created/frozen.
 - The runner is live; no fake/offline mode is implemented yet.
 - `MAX_REPAIRS=2`; the no-repair ablation is not wired yet.
 - Gold SQL must be Nader's; the evaluated LLM must not write gold.
