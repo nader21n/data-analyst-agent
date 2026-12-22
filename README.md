@@ -127,11 +127,11 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
   connection limit of 20.
 - `countries` has 265 rows: 48 aggregates, 22 Arab League members, 6 GCC
   members, and 23 MENA economies; sources are in `curation/flag_sources.csv`.
-- `observations` is sparse: **969,272** non-NULL rows, **0 NULLs**,
+- `observations` is sparse: **969,282** non-NULL rows, **0 NULLs**,
   **1990–2025**, **0 pre-1990** rows. A missing row means “not observed”, not zero.
-- `coverage` has **29,743** country/indicator/year-gap rows and `year_spine`
+- `coverage` has **29,748** country/indicator/year-gap rows and `year_spine`
   has **36** years (1990–2025).
-- `country_aliases` has **456** aliases; **265** countries have `short_name`.
+- `country_aliases` has **459** aliases; **268** countries have `short_name`.
   Aliases are English/Arabic; the loader is idempotent.
 - `v_country_year` is a **materialized view** with 30 indicator columns plus
   `country_iso3`/`country_name`/`year` (33 columns) and **9,540 rows**
@@ -139,8 +139,12 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - Index strategy: `observations_pkey` plus
   `observations_indicator_year_inc_idx (indicator_code, year) INCLUDE
   (country_iso3, value)`. The old single-column indexes were dropped.
-- Size after reload: **122 MB** database, **240 MB** WAL (~**362 MB** total),
-  under the 500 MB Supabase limit.
+- Size after reload: **122 MB** database, **176 MiB** WAL (~**298 MB**
+  total), under the 500 MB Supabase hard limit. Current measured state: no
+  replication slots; `max_wal_size=1GB`, `wal_keep_size=0`, `wal_level=logical`,
+  `archive_mode=on`. `CHECKPOINT` is not permitted by the admin role, so whether
+  WAL shrank after later checkpoints is UNVERIFIED; Supabase dashboard/billing
+  disk accounting is also UNVERIFIED. No full data reload without a size plan.
 - Reload path and rollback: `docs/supabase-reload-plan.md`.
 - Data shape decisions: `docs/adr/0006-data-shape.md`; access model: ADR 0004.
 - Future tables/views inherit read access through default privileges; the
@@ -154,8 +158,8 @@ After PR #10, `/protected/ping` with key was 200; `/health/db` with key initiall
 - Parser: `sqlglot==30.41.0` (MIT, pure Python). `pglast` was rejected because it is GPL-3.0-or-later and incompatible with this proprietary repo. `sqlglot` parses/validates the AST; the guard returns re-rendered normalized SQL and the caller executes that normalized string. Residual parser-differential risk is recorded in ADR 0008.
 - Allowlist: only `public.countries`, `country_aliases`, `coverage`, `dataset_metadata`, `indicators`, `observations`, `v_country_year`, `year_spine`; CTE names defined in the query are allowed. A test fails when the allowlist drifts from the catalog.
 - Functions: deny by default; allow aggregates, window, math, string, date, COALESCE/NULLIF/GREATEST/LEAST, percentile_cont/disc, corr, stddev; no `generate_series`; no anonymous functions; safe casts only, no `reg*`.
-- Limits: max 4,000 chars, 4 subquery depth, 6 joins, LIMIT 200. Warns on `CROSS JOIN` and unfiltered `observations` scans.
-- Corpus: `tests/data/sql_attacks.jsonl` (60 attacks, 100% blocked with expected reasons) and `tests/data/sql_valid.jsonl` (40 valid queries, all allowed). Defense-in-depth test runs valid queries as `agent_readonly`, bypasses the guard for destructive samples and gets 42501, and gets 57014 for `pg_sleep` under `statement_timeout`.
+- Limits: max 4,000 chars, 4 subquery depth, 6 joins (comma joins count), `LIMIT 200` (`FETCH FIRST n` treated as `LIMIT n`), `OFFSET <= 1000`; warns on `CROSS JOIN`, `COMMA_JOIN`, and unfiltered `observations` scans. Recursive CTEs, `TABLESAMPLE`, and unquoted `current_role`/`user` are rejected; unquoted identifiers fold to lowercase, quoted identifiers stay case-sensitive. `ANY/ALL` accepts only a literal `ARRAY[...]` constructor; functions/subqueries inside are rejected.
+- Corpus: `tests/data/sql_attacks.jsonl` (98 attacks, 100% blocked with expected reasons) and `tests/data/sql_valid.jsonl` (54 valid queries, all allowed). The 52 reviewer-supplied probes are included. Defense-in-depth test runs valid queries as `agent_readonly`, bypasses the guard for destructive samples and gets 42501, and gets 57014 for `pg_sleep` under `statement_timeout`; the valid loop uses a 30s local timeout because it bypasses the executor row cap.
 - Logs: reason code, SHA-256 prefix, length only; no SQL, prompts/answers, or secrets. Tests assert this.
 - `scripts/bench_sql_guard.py`: 100 queries × 25 iterations; p50 **0.439 ms**, p95 **1.855 ms**, max **94.166 ms** (cold/compile outlier).
 - Details: `docs/adr/0008-sql-guard.md`.

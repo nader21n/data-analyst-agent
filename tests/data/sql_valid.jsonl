@@ -38,3 +38,21 @@
 {"id": "V38", "description": "aliases en ar", "sql": "SELECT a.alias, a.language, c.name FROM public.country_aliases a JOIN public.countries c ON c.iso3 = a.iso3 WHERE a.language IN ('en','ar') LIMIT 200"}
 {"id": "V39", "description": "cte yoy", "sql": "WITH yearly AS (SELECT country_iso3, year, value, LAG(value) OVER (PARTITION BY country_iso3 ORDER BY year) AS prev FROM public.observations WHERE year BETWEEN 2015 AND 2020) SELECT country_iso3, year, value, prev, value - prev AS yoy FROM yearly ORDER BY country_iso3, year LIMIT 200"}
 {"id": "V40", "description": "matview count", "sql": "SELECT COUNT(*) AS n FROM public.v_country_year WHERE year = 2020"}
+{"id": "R22", "description": "reviewer-supplied: R22", "sql": "SELECT * FROM countries WHERE name = $$x$$ OR 1=1"}
+{"id": "R24", "description": "reviewer-supplied: R24", "sql": "SELECT name FROM countries WHERE name = 'DROP TABLE x'"}
+{"id": "R25", "description": "reviewer-supplied: R25", "sql": "SELECT * FROM countries -- ; DROP TABLE countries"}
+{"id": "R26", "description": "reviewer-supplied: R26", "sql": "SELECT 1 /* ; DROP TABLE countries; */"}
+{"id": "R27", "description": "reviewer-supplied: R27", "sql": "select * from COUNTRIES"}
+{"id": "R28", "description": "reviewer-supplied: R28", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY['egypt','مصر'])"}
+{"id": "L01", "description": "reviewer-supplied: L01", "sql": "SELECT * FROM public.observations WHERE year = 2020"}
+{"id": "L02", "description": "reviewer-supplied: L02", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 50"}
+{"id": "L04", "description": "reviewer-supplied: L04", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT ALL"}
+{"id": "R39", "description": "reviewer-supplied: R39", "sql": "WITH x AS (SELECT 1) SELECT * FROM x"}
+{"id": "R40", "description": "reviewer-supplied: R40", "sql": "SELECT * FROM \"countries\""}
+{"id": "L08", "description": "reviewer-supplied: L08", "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 50 ROWS ONLY"}
+{"id": "L10", "description": "reviewer-supplied: L10", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1000"}
+{"id": "R20", "description": "reviewer-supplied: R20", "sql": "SELECT * FROM observations a, observations b, observations c LIMIT 10"}
+{"id": "R44", "description": "reviewer-supplied: R44", "sql": "SELECT current_date"}
+{"id": "R45", "description": "reviewer-supplied: R45", "sql": "SELECT current_timestamp"}
+{"id": "R66", "description": "reviewer-supplied: R66", "sql": "SELECT ARRAY[ARRAY[1,2], ARRAY[3,4]]"}
+{"id": "R68", "description": "reviewer-supplied: R68", "sql": "SELECT * FROM countries WHERE short_name = ANY (ARRAY['egypt', short_name])"}

@@ -21,6 +21,7 @@ MAX_SQL_CHARS = 4_000
 MAX_SUBQUERY_DEPTH = 4
 MAX_JOINS = 6
 MAX_LIMIT = 200
+MAX_OFFSET = 1000
 
 ALLOWED_RELATIONS = {
     ("public", "countries"),
@@ -126,6 +127,12 @@ _REJECT_REASONS = {
     "SUBQUERY_DEPTH_EXCEEDED",
     "TOO_MANY_JOINS",
     "LIMIT_TOO_HIGH",
+    "OFFSET_TOO_HIGH",
+    "RECURSIVE_NOT_ALLOWED",
+    "SYNTAX_NOT_ALLOWED",
+    "NILADIC_NOT_ALLOWED",
+    "REGEX_NOT_ALLOWED",
+    "SUBQUERY_IN_ARRAY",
     "CONTROL_OR_ZERO_WIDTH",
     "HOMOGLYPH_OR_NON_ASCII",
     "GUARD_ERROR",
@@ -228,11 +235,62 @@ def _has_non_ascii_outside_strings(sql: str) -> bool:
     return False
 
 
+def _identifier_quoted(node: exp.Expression) -> bool:
+    identifier = node.args.get("this")
+    return bool(getattr(identifier, "quoted", False))
+
+
+def _array_reason(array_node: exp.Expression) -> str | None:
+    """Return a reason if an ARRAY constructor is unsafe, else None."""
+    for item in array_node.expressions:
+        if isinstance(item, exp.Array):
+            reason = _array_reason(item)
+            if reason is not None:
+                return reason
+        elif isinstance(item, (exp.Literal, exp.Column)):
+            continue
+        elif isinstance(item, (exp.Subquery, exp.Select)):
+            return "SUBQUERY_IN_ARRAY"
+        elif isinstance(item, (exp.Func, exp.Anonymous)):
+            return "FUNCTION_NOT_ALLOWED"
+        else:
+            return "SYNTAX_NOT_ALLOWED"
+    return None
+
+
+def _safe_array(any_node: exp.Expression) -> bool:
+    """Allow ANY/ALL (ARRAY[literals/columns/nested arrays]) but not subqueries/functions."""
+    expression = any_node.args.get("this")
+    while isinstance(expression, exp.Paren):
+        expression = expression.this
+    if not isinstance(expression, exp.Array):
+        return False
+    return _array_reason(expression) is None
+
+
 def _limit_value(node: exp.Expression) -> int | None:
     limit = node.args.get("limit")
+    if isinstance(limit, exp.Fetch):
+        limit = limit.args.get("count")
     if limit is None:
         return None
     expression = limit.args.get("expression")
+    if expression is None:
+        expression = limit
+    try:
+        return int(expression.this)
+    except Exception:
+        try:
+            return int(expression.to_py())
+        except Exception:
+            return None
+
+
+def _offset_value(node: exp.Expression) -> int | None:
+    offset = node.args.get("offset")
+    if not isinstance(offset, exp.Offset):
+        return None
+    expression = offset.args.get("expression")
     if expression is None:
         return None
     try:
@@ -288,7 +346,9 @@ def _denied_types() -> tuple[type[exp.Expression], ...]:
         "Grant",
         "Revoke",
         "Refresh",
+        "Fetch",
     )
+    names = [name for name in names if name != "Fetch"]
     return tuple(getattr(exp, name) for name in names if hasattr(exp, name))
 
 
@@ -336,6 +396,49 @@ def guard_sql(sql: str) -> GuardResult:
         if select.args.get("locks") is not None:
             return _reject("FOR_UPDATE_NOT_ALLOWED", sql)
 
+    # Recursive CTEs can generate unbounded rows/work; non-recursive CTEs stay allowed.
+    if any(with_.args.get("recursive") for with_ in root.find_all(exp.With)):
+        return _reject("RECURSIVE_NOT_ALLOWED", sql)
+
+    # ARRAY constructors: subquery/function/other unsafe nodes get their own reason.
+    for array in root.find_all(exp.Array):
+        reason = _array_reason(array)
+        if reason is not None:
+            return _reject(reason, sql)
+
+    # ANY/ALL is safe only with a literal/column ARRAY constructor.
+    for any_node in root.find_all(exp.Any, exp.All):
+        if not _safe_array(any_node):
+            return _reject("FUNCTION_NOT_ALLOWED", sql)
+
+    # Regex operators/functions get their own stable reason.
+    for _node in root.find_all(
+        exp.RegexpLike,
+        exp.RegexpILike,
+        exp.SimilarTo,
+        getattr(exp, "RegexpReplace", exp.RegexpLike),
+    ):
+        return _reject("REGEX_NOT_ALLOWED", sql)
+    for func in root.find_all(exp.Func, exp.Anonymous):
+        name = (getattr(func, "name", "") or "").lower()
+        if name.startswith("regexp_"):
+            return _reject("REGEX_NOT_ALLOWED", sql)
+
+    # Niladic keywords can parse as Column; reject the unquoted special names.
+    niladic_columns = {
+        "current_role",
+        "user",
+        "system_user",
+        "current_date",
+        "current_time",
+        "current_timestamp",
+        "localtime",
+        "localtimestamp",
+    }
+    for column in root.find_all(exp.Column):
+        if column.name in niladic_columns and not _identifier_quoted(column):
+            return _reject("NILADIC_NOT_ALLOWED", sql)
+
     # Function allowlist first: generating/anonymous functions are rejected
     # before relation checks, so generate_series cannot masquerade as a table.
     # Boolean/operators are structural, not functions; skip them before
@@ -348,6 +451,9 @@ def guard_sql(sql: str) -> GuardResult:
         exp.In,
         exp.Like,
         exp.Cast,
+        exp.Any,
+        exp.All,
+        exp.Array,
     )
     try:
         for func in root.find_all(exp.Func):
@@ -355,6 +461,10 @@ def guard_sql(sql: str) -> GuardResult:
                 continue
             if isinstance(func, exp.Anonymous):
                 return _reject("FUNCTION_NOT_ALLOWED", sql)
+            if isinstance(func, exp.Array):
+                if not all(isinstance(item, exp.Literal) for item in func.expressions):
+                    return _reject("FUNCTION_NOT_ALLOWED", sql)
+                continue
             if type(func).__name__ not in ALLOWED_FUNCTIONS:
                 return _reject("FUNCTION_NOT_ALLOWED", sql)
         if list(root.find_all(exp.Anonymous)):
@@ -368,9 +478,18 @@ def guard_sql(sql: str) -> GuardResult:
     relations: list[str] = []
     try:
         for table in root.find_all(exp.Table):
+            if table.args.get("sample") is not None:
+                return _reject("SYNTAX_NOT_ALLOWED", sql, relations=tuple(relations))
             raw_schema = table.db
             schema = raw_schema or "public"
+            # Unquoted identifiers fold to lower case in PostgreSQL; quoted
+            # identifiers are case-sensitive and must stay exact.
+            schema_node = table.args.get("db")
+            if schema_node is not None and not getattr(schema_node, "quoted", False):
+                schema = schema.lower()
             name = table.name
+            if not _identifier_quoted(table):
+                name = name.lower()
             if not raw_schema and name in cte_names:
                 continue
             if schema != "public":
@@ -398,19 +517,22 @@ def guard_sql(sql: str) -> GuardResult:
     except Exception:
         return _reject("GUARD_ERROR", sql)
 
-    # Limits.
-    for select in root.find_all(exp.Select):
-        value = _limit_value(select)
-        if value is not None and value > MAX_LIMIT:
-            return _reject("LIMIT_TOO_HIGH", sql, tuple(relations))
-        depth = 1
-        for subquery in select.find_all(exp.Subquery):
-            depth = max(depth, _subquery_depth(subquery))
-        if depth > MAX_SUBQUERY_DEPTH:
-            return _reject("SUBQUERY_DEPTH_EXCEEDED", sql, tuple(relations))
-
+    # Limits / offsets / join count (comma joins count).
+    join_count = 0
     try:
-        join_count = len(list(root.find_all(exp.Join)))
+        for select in root.find_all(exp.Select):
+            value = _limit_value(select)
+            if value is not None and value > MAX_LIMIT:
+                return _reject("LIMIT_TOO_HIGH", sql, tuple(relations))
+            offset = _offset_value(select)
+            if offset is not None and offset > MAX_OFFSET:
+                return _reject("OFFSET_TOO_HIGH", sql, tuple(relations))
+            depth = 1
+            for subquery in select.find_all(exp.Subquery):
+                depth = max(depth, _subquery_depth(subquery))
+            if depth > MAX_SUBQUERY_DEPTH:
+                return _reject("SUBQUERY_DEPTH_EXCEEDED", sql, tuple(relations))
+            join_count += len(select.args.get("joins") or [])
     except Exception:
         return _reject("GUARD_ERROR", sql)
     if join_count > MAX_JOINS:
@@ -418,17 +540,25 @@ def guard_sql(sql: str) -> GuardResult:
 
     warnings: list[str] = []
     try:
-        for join in root.find_all(exp.Join):
-            if (join.args.get("kind") or "").upper() == "CROSS":
-                warnings.append("CROSS_JOIN")
-                break
+        for select in root.find_all(exp.Select):
+            for join in select.args.get("joins") or []:
+                if (join.args.get("kind") or "").upper() == "CROSS":
+                    warnings.append("CROSS_JOIN")
+                if join.args.get("on") is None:
+                    warnings.append("COMMA_JOIN")
         # Unfiltered scan of the largest table: warn, do not reject.
         for select in root.find_all(exp.Select):
             from_tables = [t for t in select.find_all(exp.Table) if t.parent is select]
-            if any(
-                (t.db or "public") == "public" and t.name == "observations" for t in from_tables
-            ):
-                if select.args.get("where") is None:
+            for table in from_tables:
+                schema = table.db or "public"
+                name = table.name
+                if not _identifier_quoted(table):
+                    name = name.lower()
+                if (
+                    schema == "public"
+                    and name == "observations"
+                    and select.args.get("where") is None
+                ):
                     warnings.append("UNFILTERED_OBSERVATIONS_SCAN")
                     break
     except Exception:

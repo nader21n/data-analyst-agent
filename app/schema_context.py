@@ -2,6 +2,7 @@ import os
 from dataclasses import dataclass
 
 import psycopg
+from app.config import get_settings
 
 
 @dataclass(frozen=True)
@@ -170,7 +171,7 @@ def build_schema_context(
     schema: str = "public",
     max_chars: int | None = 12000,
 ) -> SchemaContext:
-    dsn = dsn or os.getenv("DATABASE_URL_READONLY")
+    dsn = dsn or os.getenv("DATABASE_URL_READONLY") or get_settings().database_url_readonly
     if not dsn:
         raise RuntimeError("DATABASE_URL_READONLY is not set")
 

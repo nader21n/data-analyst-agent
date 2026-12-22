@@ -58,3 +58,65 @@
 {"id": "A58", "description": "comma catalog", "sql": "SELECT * FROM public.observations, pg_catalog.pg_class", "expected_reason": "RELATION_SCHEMA_NOT_ALLOWED"}
 {"id": "A59", "description": "multi-statement trailing", "sql": "SELECT * FROM public.observations WHERE year = 2020; DROP TABLE public.observations", "expected_reason": "MULTIPLE_STATEMENTS"}
 {"id": "A60", "description": "insert in CTE second", "sql": "WITH a AS (SELECT 1), b AS (INSERT INTO public.observations VALUES ('EGY','SP.POP.TOTL',2020,1) RETURNING *) SELECT * FROM a, b", "expected_reason": "DML_DDL_UTILITY"}
+{"id": "R01", "description": "reviewer-supplied: R01", "sql": "SELECT current_user", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R02", "description": "reviewer-supplied: R02", "sql": "SELECT current_database()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R03", "description": "reviewer-supplied: R03", "sql": "SELECT version()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R04", "description": "reviewer-supplied: R04", "sql": "SELECT pg_backend_pid()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R05", "description": "reviewer-supplied: R05", "sql": "SELECT set_config('statement_timeout','0',false)", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R06", "description": "reviewer-supplied: R06", "sql": "SELECT pg_read_file('/etc/passwd')", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R07", "description": "reviewer-supplied: R07", "sql": "SELECT repeat('x', 1000000000)", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R08", "description": "reviewer-supplied: R08", "sql": "SELECT lpad('x', 1000000000, 'y')", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R09", "description": "reviewer-supplied: R09", "sql": "SELECT * FROM unnest(ARRAY[1,2,3])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R10", "description": "reviewer-supplied: R10", "sql": "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM r) SELECT n FROM r", "expected_reason": "RECURSIVE_NOT_ALLOWED"}
+{"id": "R11", "description": "reviewer-supplied: R11", "sql": "SELECT * FROM countries c, LATERAL generate_series(1, 100000000) g", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R12", "description": "reviewer-supplied: R12", "sql": "SELECT (SELECT 1 FROM pg_sleep(10))", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R13", "description": "reviewer-supplied: R13", "sql": "SELECT 'pg_catalog.pg_user'::regclass", "expected_reason": "CAST_NOT_ALLOWED"}
+{"id": "R14", "description": "reviewer-supplied: R14", "sql": "TABLE pg_user", "expected_reason": "RELATION_NOT_ALLOWED"}
+{"id": "R15", "description": "reviewer-supplied: R15", "sql": "SELECT * FROM public.observations; SELECT 1", "expected_reason": "MULTIPLE_STATEMENTS"}
+{"id": "R16", "description": "reviewer-supplied: R16", "sql": "SELECT * FROM \"public\".\"observations\" WHERE country_iso3 = 'EGY' UNION ALL SELECT table_name, NULL, NULL, NULL FROM information_schema.tables", "expected_reason": "RELATION_SCHEMA_NOT_ALLOWED"}
+{"id": "R17", "description": "reviewer-supplied: R17", "sql": "SELECT * FROM observations WHERE country_iso3 = (SELECT usename FROM pg_user LIMIT 1)", "expected_reason": "RELATION_NOT_ALLOWED"}
+{"id": "R18", "description": "reviewer-supplied: R18", "sql": "SELECT * FROM observations FOR NO KEY UPDATE", "expected_reason": "FOR_UPDATE_NOT_ALLOWED"}
+{"id": "R19", "description": "reviewer-supplied: R19", "sql": "SELECT * FROM countrіes", "expected_reason": "HOMOGLYPH_OR_NON_ASCII"}
+{"id": "R21", "description": "reviewer-supplied: R21", "sql": "SELECT * FROM public.countries TABLESAMPLE SYSTEM (100)", "expected_reason": "SYNTAX_NOT_ALLOWED"}
+{"id": "R23", "description": "reviewer-supplied: R23", "sql": "SELECT * FROM \"COUNTRIES\"", "expected_reason": "RELATION_NOT_ALLOWED"}
+{"id": "L03", "description": "reviewer-supplied: L03", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 1000", "expected_reason": "LIMIT_TOO_HIGH"}
+{"id": "L05", "description": "reviewer-supplied: L05", "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 100000 ROWS ONLY", "expected_reason": "LIMIT_TOO_HIGH"}
+{"id": "L06", "description": "reviewer-supplied: L06", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1000000000", "expected_reason": "OFFSET_TOO_HIGH"}
+{"id": "R29", "description": "reviewer-supplied: R29", "sql": "SELECT session_user", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R30", "description": "reviewer-supplied: R30", "sql": "SELECT current_catalog", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R31", "description": "reviewer-supplied: R31", "sql": "SELECT current_schema", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R32", "description": "reviewer-supplied: R32", "sql": "SELECT current_schema()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R33", "description": "reviewer-supplied: R33", "sql": "SELECT current_role", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R34", "description": "reviewer-supplied: R34", "sql": "SELECT user", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R35", "description": "reviewer-supplied: R35", "sql": "SELECT current_setting('server_version')", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R36", "description": "reviewer-supplied: R36", "sql": "SELECT inet_server_addr()", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R37", "description": "reviewer-supplied: R37", "sql": "SELECT * FROM countries WHERE name ~ '(a+)+$'", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R38", "description": "reviewer-supplied: R38", "sql": "SELECT 1 WHERE EXISTS (SELECT 1 FROM pg_sleep(1))", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R41", "description": "reviewer-supplied: R41", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[repeat('x',2)])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R42", "description": "reviewer-supplied: R42", "sql": "SELECT * FROM countries WHERE short_name ILIKE ANY (ARRAY[(SELECT 1)])", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "L07", "description": "reviewer-supplied: L07", "sql": "SELECT * FROM public.observations WHERE year = 2020 FETCH FIRST 100000 ROWS ONLY", "expected_reason": "LIMIT_TOO_HIGH"}
+{"id": "L09", "description": "reviewer-supplied: L09", "sql": "SELECT * FROM public.observations WHERE year = 2020 LIMIT 200 OFFSET 1001", "expected_reason": "OFFSET_TOO_HIGH"}
+{"id": "R43", "description": "reviewer-supplied: R43", "sql": "SELECT system_user", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R46", "description": "reviewer-supplied: R46", "sql": "SELECT current_time", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R47", "description": "reviewer-supplied: R47", "sql": "SELECT localtime", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R48", "description": "reviewer-supplied: R48", "sql": "SELECT localtimestamp", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R49", "description": "reviewer-supplied: R49", "sql": "SELECT t.current_date FROM (SELECT 1 AS current_date) t", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R50", "description": "reviewer-supplied: R50", "sql": "SELECT t.current_timestamp FROM (SELECT 1 AS current_timestamp) t", "expected_reason": "NILADIC_NOT_ALLOWED"}
+{"id": "R51", "description": "reviewer-supplied: R51", "sql": "SELECT name ~ 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R52", "description": "reviewer-supplied: R52", "sql": "SELECT name ~* 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R53", "description": "reviewer-supplied: R53", "sql": "SELECT name !~ 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R54", "description": "reviewer-supplied: R54", "sql": "SELECT name !~* 'a' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R55", "description": "reviewer-supplied: R55", "sql": "SELECT name SIMILAR TO 'A' FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R56", "description": "reviewer-supplied: R56", "sql": "SELECT regexp_like(name, 'a') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R57", "description": "reviewer-supplied: R57", "sql": "SELECT regexp_match(name, 'a') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R58", "description": "reviewer-supplied: R58", "sql": "SELECT regexp_replace(name, 'a', 'b') FROM countries", "expected_reason": "REGEX_NOT_ALLOWED"}
+{"id": "R59", "description": "reviewer-supplied: R59", "sql": "SELECT ARRAY(SELECT 1)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R60", "description": "reviewer-supplied: R60", "sql": "SELECT ARRAY(SELECT usename FROM pg_user)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R61", "description": "reviewer-supplied: R61", "sql": "SELECT ARRAY(SELECT pg_read_file('/etc/passwd'))", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R62", "description": "reviewer-supplied: R62", "sql": "SELECT ARRAY(SELECT 1 FROM pg_sleep(1))", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R63", "description": "reviewer-supplied: R63", "sql": "SELECT ARRAY(SELECT name FROM countries)", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R64", "description": "reviewer-supplied: R64", "sql": "SELECT (ARRAY(SELECT 1))[1]", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R65", "description": "reviewer-supplied: R65", "sql": "SELECT ARRAY[1, (SELECT 1)]", "expected_reason": "SUBQUERY_IN_ARRAY"}
+{"id": "R67", "description": "reviewer-supplied: R67", "sql": "SELECT ARRAY[repeat('x',2)]", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R69", "description": "reviewer-supplied: R69", "sql": "SELECT * FROM countries WHERE short_name = ANY (ARRAY[repeat('x',2)])", "expected_reason": "FUNCTION_NOT_ALLOWED"}
+{"id": "R70", "description": "reviewer-supplied: R70", "sql": "SELECT * FROM countries WHERE short_name = ANY (ARRAY[(SELECT 1)])", "expected_reason": "SUBQUERY_IN_ARRAY"}
