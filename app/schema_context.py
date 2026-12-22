@@ -140,14 +140,48 @@ def _render_object(obj: SchemaObject) -> str:
     return "\n".join(lines)
 
 
+_PREFERRED_OBJECTS = {
+    "observations",
+    "indicators",
+    "countries",
+    "coverage",
+    "year_spine",
+    "country_aliases",
+    "dataset_metadata",
+}
+
+
 def render_schema_context(
     objects: list[SchemaObject],
     *,
     max_chars: int | None = None,
 ) -> str:
-    ordered = [obj for obj in objects if obj.name not in _OPTIONAL_OBJECTS] + [
-        obj for obj in objects if obj.name in _OPTIONAL_OBJECTS
+    """Put exact tables first and convenience views last.
+
+    v_country_year is useful for quick spot checks, but it can be stale or
+    use different columns. Exact answers must use observations.value.
+    """
+    preferred = [obj for obj in objects if obj.name in _PREFERRED_OBJECTS]
+    warnings = [
+        obj
+        for obj in objects
+        if obj.name == "v_country_year" and obj.name not in _PREFERRED_OBJECTS
     ]
+    rest = [
+        obj
+        for obj in objects
+        if obj.name not in _PREFERRED_OBJECTS and obj.name != "v_country_year"
+    ]
+    optional = [obj for obj in rest if obj.name in _OPTIONAL_OBJECTS]
+    rest = [obj for obj in rest if obj.name not in _OPTIONAL_OBJECTS]
+    ordered = preferred + rest + optional + warnings
+    schema_note = (
+        "Use public.observations.value for exact indicator values. "
+        "Join public.indicators on indicator_code = code and public.countries on country_iso3 = iso3. "
+        "Use full indicator codes; do not use ILIKE name patterns when a code is known. "
+        "v_country_year is a convenience materialized view; it can be stale or use different columns; "
+        "do not use it for exact answers unless the question explicitly asks for it."
+    )
     blocks: list[str] = []
     used = 0
     truncated = False
@@ -159,7 +193,7 @@ def render_schema_context(
         blocks.append(block)
         used += len(block)
 
-    text = "\n\n".join(blocks)
+    text = schema_note + "\n\n" + "\n\n".join(blocks)
     if truncated:
         text = (text + "\n\n... [schema context truncated]").strip()
     return text
