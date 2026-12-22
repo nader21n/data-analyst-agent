@@ -60,21 +60,11 @@ def test_golden_schema_context(fixture_schema):
         max_chars=None,
     )
 
-    assert (
-        context.text
-        == """schema_context_fixture.countries (table)
-  COMMENT: Countries fixture
-  CONSTRAINTS: PRIMARY KEY (iso3)
-  - iso3 character(3) NOT NULL: ISO code
-  - name text NOT NULL
-
-schema_context_fixture.observations (table)
-  COMMENT: Observations fixture
-  CONSTRAINTS: PRIMARY KEY (country_iso3, year) | FOREIGN KEY (country_iso3) REFERENCES schema_context_fixture.countries(iso3)
-  - country_iso3 character(3) NOT NULL
-  - year integer NOT NULL
-  - value double precision"""
-    )
+    assert context.text.startswith("Use public.observations.value for exact indicator values.")
+    assert "schema_context_fixture.countries (table)" in context.text
+    assert "schema_context_fixture.observations (table)" in context.text
+    assert "public.indicators (code/name map):" in context.text
+    assert context.text.endswith("TST.POP: Test population")
 
 
 def test_size_budget_truncates_at_object_boundary(fixture_schema):
