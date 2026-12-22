@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     google_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
     llm_max_tokens: int = 512
+    llm_retry_attempts: int = 2
+    llm_retry_base_seconds: float = 0.5
+
+    max_question_length: int = 500
+    rate_limit_per_minute: int = 5
+    rate_limit_window_seconds: int = 60
+    cache_ttl_seconds: int = 300
 
     @field_validator("api_keys")
     @classmethod
@@ -63,6 +70,22 @@ class Settings(BaseSettings):
             raise ValueError("llm_timeout_seconds must be greater than 0")
         if self.llm_max_tokens <= 0:
             raise ValueError("llm_max_tokens must be greater than 0")
+        if self.llm_retry_attempts < 1:
+            raise ValueError("llm_retry_attempts must be at least 1")
+        if self.llm_retry_base_seconds < 0:
+            raise ValueError("llm_retry_base_seconds must be non-negative")
+        return self
+
+    @model_validator(mode="after")
+    def validate_hardening_limits(self) -> "Settings":
+        if self.max_question_length <= 0:
+            raise ValueError("max_question_length must be greater than 0")
+        if self.rate_limit_per_minute <= 0:
+            raise ValueError("rate_limit_per_minute must be greater than 0")
+        if self.rate_limit_window_seconds <= 0:
+            raise ValueError("rate_limit_window_seconds must be greater than 0")
+        if self.cache_ttl_seconds <= 0:
+            raise ValueError("cache_ttl_seconds must be greater than 0")
         return self
 
     @cached_property

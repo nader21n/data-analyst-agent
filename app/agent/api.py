@@ -1,3 +1,5 @@
+import hashlib
+import json
 import logging
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
@@ -6,9 +8,11 @@ from app.agent.executor import Executor
 from app.agent.graph import run_agent
 from app.agent.postgres_executor import PostgresExecutor
 from app.auth import bearer_scheme, require_api_key
+from app.cache import AskCache, get_cache
 from app.config import get_settings
 from app.llm import LLMClient, LLMNotConfigured
 from app.llm_clients import build_llm_client
+from app.rate_limit import enforce_rate_limit
 from app.schema_context import build_schema_context
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -18,11 +22,12 @@ router = APIRouter()
 
 
 class AskRequest(BaseModel):
-    question: str = Field(..., min_length=1, max_length=4000)
+    question: str = Field(..., min_length=1, max_length=500)
 
 
 class AskResponse(BaseModel):
     status: str
+    cached: bool = False
     sql: str | None = None
     rows: list[list[Any]] | None = None
     truncated: bool = False
@@ -61,9 +66,29 @@ def _rows(value: tuple[tuple, ...] | list[tuple]) -> list[list[Any]] | None:
     return [list(row) for row in value]
 
 
+def _cache_key(question: str, schema_context: str) -> str:
+    settings = get_settings()
+    schema_hash = hashlib.sha256(schema_context.encode("utf-8")).hexdigest()[:16]
+    payload = json.dumps(
+        {
+            "question": question.strip(),
+            "schema": schema_hash,
+            "primary": settings.llm_primary_provider,
+            "models": [settings.groq_model, settings.google_model],
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return "ask:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 @router.post(
     "/ask",
-    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+    dependencies=[
+        Depends(require_api_key),
+        Depends(bearer_scheme),
+        Depends(enforce_rate_limit),
+    ],
 )
 async def ask(
     payload: AskRequest,
@@ -71,7 +96,13 @@ async def ask(
     llm: Annotated[LLMClient, Depends(get_llm)],
     executor: Annotated[Executor, Depends(get_executor)],
     schema_context: Annotated[str, Depends(get_schema_context)],
+    cache: Annotated[AskCache, Depends(get_cache)],
 ) -> AskResponse:
+    cache_key = _cache_key(payload.question, schema_context)
+    cached = await cache.get(cache_key)
+    if cached is not None:
+        return AskResponse.model_validate_json(cached).model_copy(update={"cached": True})
+
     try:
         state = await run_agent(
             llm,
@@ -92,7 +123,7 @@ async def ask(
         state.get("guard_reason") if status in {"GUARD_REFUSED", "REPAIR_LIMIT"} else None
     )
     error = state.get("last_error") if status == "EXECUTION_ERROR" else None
-    return AskResponse(
+    response = AskResponse(
         status=status,
         sql=state.get("sql"),
         rows=_rows(state.get("rows") or ()),
@@ -101,3 +132,6 @@ async def ask(
         repairs=int(state.get("repair_count", 0)),
         error=error,
     )
+    if response.status in {"OK", "GUARD_REFUSED"}:
+        await cache.set(cache_key, response.model_dump_json(), get_settings().cache_ttl_seconds)
+    return response

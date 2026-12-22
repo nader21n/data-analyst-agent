@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from collections.abc import Sequence
@@ -46,6 +47,8 @@ def build_llm_client(settings, *, transport: httpx.AsyncBaseTransport | None = N
                 timeout_seconds=settings.llm_timeout_seconds,
                 max_tokens=settings.llm_max_tokens,
                 provider=provider,
+                retry_attempts=settings.llm_retry_attempts,
+                retry_base_seconds=settings.llm_retry_base_seconds,
                 transport=transport,
             )
         )
@@ -67,6 +70,8 @@ class OpenAICompatibleClient:
         timeout_seconds: float,
         max_tokens: int,
         provider: str,
+        retry_attempts: int = 1,
+        retry_base_seconds: float = 0.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/") + "/"
@@ -75,6 +80,8 @@ class OpenAICompatibleClient:
         self._timeout_seconds = timeout_seconds
         self._max_tokens = max_tokens
         self._provider = provider
+        self._retry_attempts = max(1, retry_attempts)
+        self._retry_base_seconds = retry_base_seconds
         self._client = httpx.AsyncClient(
             base_url=self._base_url,
             timeout=timeout_seconds,
@@ -92,44 +99,67 @@ class OpenAICompatibleClient:
             ],
             "max_tokens": self._max_tokens,
         }
-        started = time.perf_counter()
-        try:
-            response = await self._client.post(
-                "chat/completions",
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json=payload,
-            )
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError("LLM request timed out", provider=self._provider) from exc
-        except httpx.HTTPError as exc:
-            raise LLMBadResponseError("LLM request failed", provider=self._provider) from exc
+        last_error: LLMError | None = None
+        for attempt in range(self._retry_attempts):
+            started = time.perf_counter()
+            try:
+                response = await self._client.post(
+                    "chat/completions",
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json=payload,
+                )
+            except httpx.TimeoutException as exc:
+                last_error = LLMTimeoutError("LLM request timed out", provider=self._provider)
+                if attempt < self._retry_attempts - 1:
+                    await asyncio.sleep(self._retry_base_seconds * (2**attempt))
+                    continue
+                raise last_error from exc
+            except httpx.HTTPError as exc:
+                last_error = LLMBadResponseError("LLM request failed", provider=self._provider)
+                if attempt < self._retry_attempts - 1:
+                    await asyncio.sleep(self._retry_base_seconds * (2**attempt))
+                    continue
+                raise last_error from exc
 
-        latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            latency_ms = round((time.perf_counter() - started) * 1000, 2)
 
-        if response.status_code in (401, 403):
-            raise LLMAuthError(
-                f"LLM authentication failed ({response.status_code})",
-                provider=self._provider,
-            )
-        if response.status_code == 429:
-            retry_after = self._retry_after(response)
-            raise LLMRateLimitError(
-                "LLM rate limit exceeded",
-                retry_after=retry_after,
-                provider=self._provider,
-            )
-        if response.status_code >= 500:
-            raise LLMBadResponseError(
-                f"LLM server error ({response.status_code})",
-                status_code=response.status_code,
-                provider=self._provider,
-            )
-        if response.status_code != 200:
-            raise LLMBadResponseError(
-                f"LLM request failed ({response.status_code})",
-                status_code=response.status_code,
-                provider=self._provider,
-            )
+            if response.status_code in (401, 403):
+                raise LLMAuthError(
+                    f"LLM authentication failed ({response.status_code})",
+                    provider=self._provider,
+                )
+            if response.status_code == 429:
+                retry_after = self._retry_after(response)
+                if attempt < self._retry_attempts - 1:
+                    await asyncio.sleep(
+                        min(
+                            retry_after if retry_after is not None else self._retry_base_seconds,
+                            5.0,
+                        )
+                        * (2**attempt)
+                    )
+                    continue
+                raise LLMRateLimitError(
+                    "LLM rate limit exceeded",
+                    retry_after=retry_after,
+                    provider=self._provider,
+                )
+            if response.status_code >= 500:
+                last_error = LLMBadResponseError(
+                    f"LLM server error ({response.status_code})",
+                    status_code=response.status_code,
+                    provider=self._provider,
+                )
+                if attempt < self._retry_attempts - 1:
+                    await asyncio.sleep(self._retry_base_seconds * (2**attempt))
+                    continue
+                raise last_error
+            if response.status_code != 200:
+                raise LLMBadResponseError(
+                    f"LLM request failed ({response.status_code})",
+                    status_code=response.status_code,
+                    provider=self._provider,
+                )
 
         try:
             data = response.json()
