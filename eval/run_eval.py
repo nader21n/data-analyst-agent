@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from app.agent import nodes as agent_nodes
 from app.agent.executor import ExecutionResult
 from app.agent.graph import run_agent
 from app.agent.postgres_executor import PostgresExecutor
@@ -263,6 +264,8 @@ async def _run(args: argparse.Namespace) -> int:
         print(f"nothing to do; {len(completed_ids)} already completed")
         return 0
 
+    agent_nodes.MAX_REPAIRS = args.max_repairs
+
     settings = get_settings()
     llm_client = build_llm_client(settings)
     llm = CountingLLM(llm_client)
@@ -317,7 +320,7 @@ async def _run(args: argparse.Namespace) -> int:
             "started_unix": int(started),
             "finished_unix": int(finished),
             "elapsed_seconds": round(finished - started, 2),
-            "config": "MAX_REPAIRS=2; full agent",
+            "config": f"MAX_REPAIRS={args.max_repairs}; full agent",
         },
         "counts": {
             "total_questions": len(questions),
@@ -377,6 +380,12 @@ def main() -> int:
     parser.add_argument("--out", required=True, help="Raw JSONL output (gitignored).")
     parser.add_argument("--summary", default="eval/summary.json", help="Summary JSON.")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--max-repairs",
+        type=int,
+        default=2,
+        help="Repair budget for this run (0 disables repair).",
+    )
     parser.add_argument(
         "--fresh",
         action="store_true",
