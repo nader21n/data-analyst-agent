@@ -1,6 +1,6 @@
 import logging
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from app.agent.executor import Executor
 from app.agent.graph import run_agent
@@ -21,8 +21,21 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=4000)
 
 
+Status = Literal["ok", "no_data", "refused", "out_of_scope", "failed"]
+
+
+_STATUS_MAP = {
+    "OK": "ok",
+    "TRUNCATED": "ok",
+    "GUARD_REFUSED": "refused",
+    "REPAIR_LIMIT": "failed",
+    "EXECUTION_ERROR": "failed",
+    "OUT_OF_SCOPE": "out_of_scope",
+}
+
+
 class AskResponse(BaseModel):
-    status: str
+    status: Status
     sql: str | None = None
     rows: list[list[Any]] | None = None
     truncated: bool = False
@@ -87,15 +100,20 @@ async def ask(
         logger.exception("ask_failed")
         return AskResponse(status="EXECUTION_ERROR", error="execution_failed")
 
-    status = state["status"]
-    refusal_reason = (
-        state.get("guard_reason") if status in {"GUARD_REFUSED", "REPAIR_LIMIT"} else None
-    )
-    error = state.get("last_error") if status == "EXECUTION_ERROR" else None
+    raw_status = state["status"]
+    rows_value = state.get("rows") or ()
+    if raw_status == "TRUNCATED":
+        status = "ok"
+    elif raw_status == "OK" and not rows_value:
+        status = "no_data"
+    else:
+        status = _STATUS_MAP.get(raw_status, "failed")
+    refusal_reason = state.get("guard_reason") if status in {"refused", "out_of_scope"} else None
+    error = state.get("last_error") if status == "failed" else None
     return AskResponse(
         status=status,
         sql=state.get("sql"),
-        rows=_rows(state.get("rows") or ()),
+        rows=_rows(rows_value),
         truncated=bool(state.get("truncated")),
         refusal_reason=refusal_reason,
         repairs=int(state.get("repair_count", 0)),

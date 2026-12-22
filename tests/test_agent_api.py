@@ -41,7 +41,7 @@ def test_ask_ok(client: TestClient) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "OK"
+    assert body["status"] == "ok"
     assert body["rows"] == [["EGY"]]
     assert body["truncated"] is False
     assert body["repairs"] == 0
@@ -60,7 +60,7 @@ def test_ask_refusal_never_executes(client: TestClient) -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "GUARD_REFUSED"
+    assert body["status"] == "refused"
     assert body["refusal_reason"] == "RELATION_NOT_ALLOWED"
     assert executor.calls == []
 
@@ -83,3 +83,60 @@ def test_ask_passes_schema_context_to_llm() -> None:
     user_content = next(message.content for message in llm.calls[0] if message.role == "user")
     assert "Schema context:" in user_content
     assert "countries(id, name)" in user_content
+
+
+def test_ask_truncated_is_ok_with_flag(client: TestClient) -> None:
+    app.dependency_overrides[get_executor] = lambda: FakeExecutor(
+        [ExecutionResult(rows=(("x",),), truncated=True)]
+    )
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(
+        responses=["SELECT name FROM countries LIMIT 10"]
+    )
+
+    response = client.post(
+        "/ask",
+        json={"question": "countries"},
+        headers={"Authorization": "Bearer test-key-1"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["truncated"] is True
+    assert body["rows"] == [["x"]]
+
+
+def test_ask_no_rows_is_no_data(client: TestClient) -> None:
+    app.dependency_overrides[get_executor] = lambda: FakeExecutor([ExecutionResult(rows=())])
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(
+        responses=["SELECT name FROM countries WHERE false"]
+    )
+
+    response = client.post(
+        "/ask",
+        json={"question": "nonexistent"},
+        headers={"Authorization": "Bearer test-key-1"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "no_data"
+    assert body["rows"] is None
+
+
+def test_ask_execution_error_is_failed(client: TestClient) -> None:
+    app.dependency_overrides[get_executor] = lambda: FakeExecutor([ExecutionResult(error="boom")])
+    app.dependency_overrides[get_llm] = lambda: FakeLLM(
+        responses=["SELECT name FROM countries LIMIT 10"]
+    )
+
+    response = client.post(
+        "/ask",
+        json={"question": "countries"},
+        headers={"Authorization": "Bearer test-key-1"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "failed"
+    assert body["error"] == "boom"
