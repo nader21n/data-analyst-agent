@@ -198,6 +198,10 @@ async def stream_ask(
                         approval_store,
                         approval.approval_id,
                     )
+                    if resolved is None:
+                        yield sse_event("approval_expired", {"status": "expired"})
+                        yield sse_event("done", {"status": "expired"})
+                        return
                     state["approval_status"] = resolved.status.value
                     if resolved.status is not ApprovalStatus.approved:
                         event = (

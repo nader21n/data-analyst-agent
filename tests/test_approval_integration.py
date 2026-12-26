@@ -1,9 +1,11 @@
 import asyncio
 import json
 
+import fakeredis.aioredis as fakeredis
 import httpx
 from app.agent.api import get_executor, get_llm, get_schema_context
 from app.agent.executor import ExecutionResult
+from app.approval_redis import RedisApprovalStore
 from app.approvals import InMemoryApprovalStore, get_approval_store
 from app.llm import FakeLLM
 from app.main import app
@@ -156,3 +158,42 @@ def test_stream_deny_does_not_execute() -> None:
     assert any(event == "denied" for event, _ in events)
     assert events[-1][0] == "done"
     assert executor.calls == []
+
+
+class RedisAutoApproveStore:
+    def __init__(self, redis: fakeredis.FakeRedis, ttl_seconds: int = 60) -> None:
+        self.store = RedisApprovalStore(redis, default_ttl_seconds=ttl_seconds)
+
+    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
+        return await self.store.create(question, sql, ttl_seconds=60)
+
+    async def get(self, approval_id: str):
+        approval = await self.store.get(approval_id)
+        if approval is not None and approval.status.value == "pending":
+            return await self.store.approve(approval_id, resolved_by="test")
+        return approval
+
+    async def approve(self, approval_id: str, resolved_by: str | None = None):
+        return await self.store.approve(approval_id, resolved_by)
+
+    async def deny(self, approval_id: str, resolved_by: str | None = None):
+        return await self.store.deny(approval_id, resolved_by)
+
+
+def test_stream_approve_with_redis_store() -> None:
+    redis = fakeredis.FakeRedis(decode_responses=True)
+    store = RedisAutoApproveStore(redis)
+    llm = FakeLLM(responses=["SELECT country, COUNT(*) FROM countries GROUP BY country"])
+    executor = FakeExecutor([ExecutionResult(rows=(("1",),))])
+
+    events, _, _ = asyncio.run(_run_stream(llm=llm, executor=executor, store=store, approve=True))
+
+    assert [event for event, _ in events] == [
+        "start",
+        "sql",
+        "approval_required",
+        "rows",
+        "done",
+    ]
+    assert events[3][1]["rows"] == [["1"]]
+    assert executor.calls == ["SELECT country, COUNT(*) FROM countries GROUP BY country"]

@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 import redis.asyncio
 from app.agent.api import router as agent_router
+from app.approval_redis import RedisApprovalStore
 from app.approval_router import router as approval_router
 from app.approvals import InMemoryApprovalStore
 from app.auth import bearer_scheme, require_api_key
@@ -35,9 +36,15 @@ async def lifespan(app: FastAPI):
         else None
     )
     app.state.redis = redis_client
-    app.state.approval_store = InMemoryApprovalStore(
-        default_ttl_seconds=settings.approval_ttl_seconds
-    )
+    if settings.approval_backend == "redis":
+        app.state.approval_store = RedisApprovalStore(
+            redis_client,
+            default_ttl_seconds=settings.approval_ttl_seconds,
+        )
+    else:
+        app.state.approval_store = InMemoryApprovalStore(
+            default_ttl_seconds=settings.approval_ttl_seconds
+        )
     app.state.rate_limiter = (
         RedisRateLimiter(
             redis_client,

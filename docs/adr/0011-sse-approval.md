@@ -86,7 +86,7 @@ A denied or expired approval emits a terminal `denied` or `approval_expired` eve
 
 - Adds an SSE endpoint and approval state, plus tests for event order, approval gating, expiry, denial, and auth/rate limits.
 - Requires a clear streaming client example using `fetch`/`ReadableStream`.
-- Multi-instance deployments need Redis and a continuation strategy.
+- Multi-instance: use `APPROVAL_BACKEND=redis` with a shared Redis; the Redis store uses TTL + WATCH/MULTI retry. The default remains in-memory for single-instance/local use.
 - Heavy-query false positives/negatives must be monitored and tuned only through a new ADR/run, not silently.
 
 ## Implementation status

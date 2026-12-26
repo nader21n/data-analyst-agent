@@ -1,6 +1,6 @@
 # SSE approval flow (PR #16)
 
-This is the v1 behavior on `feat/pr16-sse-approval`.
+This is the v1 behavior on `feat/pr16-sse-approval`. Default is `memory` for single-instance/local use; set `APPROVAL_BACKEND=redis` and `REDIS_URL` for multi-instance.
 
 ## Flow
 
@@ -56,7 +56,7 @@ The rule is intentionally conservative; a false positive means an extra approval
 - States: `pending`, `approved`, `denied`, `expired`.
 - Approval is one-time: a second approve/deny returns an error, not a second execution.
 - Missing/expired/terminal approvals do not resume execution.
-- The v1 store is in-memory and single-instance.
+- Default store: in-memory, single-instance. With `APPROVAL_BACKEND=redis`, `RedisApprovalStore` uses Redis hashes + TTL and WATCH/MULTI retry for atomic approve/deny.
 
 ## Security/operations
 
@@ -64,7 +64,7 @@ The rule is intentionally conservative; a false positive means an extra approval
 - Do not buffer SSE at the proxy; set `X-Accel-Buffering: no` where applicable.
 - Allow the stream/proxy timeout to cover the approval TTL.
 - Do not log the SQL/question or secrets.
-- Multi-instance deployments need a Redis-backed store with atomic approve/deny and TTL handling; the `ApprovalStore` protocol is the extension point.
+- Multi-instance: set `APPROVAL_BACKEND=redis` with a shared Redis. The store is atomic via WATCH/MULTI/retry and uses Redis TTL/expiry. The `ApprovalStore` protocol is the extension point.
 
 ## Tests
 

@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = 60
     cache_ttl_seconds: int = 300
     approval_ttl_seconds: int = 300
+    approval_backend: Literal["memory", "redis"] = "memory"
 
     @field_validator("api_keys")
     @classmethod
@@ -89,6 +90,8 @@ class Settings(BaseSettings):
             raise ValueError("cache_ttl_seconds must be greater than 0")
         if self.approval_ttl_seconds <= 0:
             raise ValueError("approval_ttl_seconds must be greater than 0")
+        if self.approval_backend == "redis" and not self.redis_url:
+            raise ValueError("redis_url is required when approval_backend=redis")
         return self
 
     @cached_property
