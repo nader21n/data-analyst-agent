@@ -14,8 +14,10 @@ from app.llm import LLMClient, LLMNotConfigured
 from app.llm_clients import build_llm_client
 from app.rate_limit import enforce_rate_limit
 from app.schema_context import build_schema_context
+from app.sse import sse_event
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from starlette.responses import StreamingResponse
 
 logger = logging.getLogger("app.agent.api")
 router = APIRouter()
@@ -82,6 +84,51 @@ def _cache_key(question: str, schema_context: str) -> str:
     return "ask:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+async def stream_ask(
+    payload: AskRequest,
+    request: Request,
+    llm: Annotated[LLMClient, Depends(get_llm)],
+    executor: Annotated[Executor, Depends(get_executor)],
+    schema_context: Annotated[str, Depends(get_schema_context)],
+) -> AsyncIterator[str]:
+    request_id = getattr(request.state, "request_id", "")
+    yield sse_event("start", {"request_id": request_id})
+
+    try:
+        state = await run_agent(
+            llm,
+            executor,
+            question=payload.question,
+            schema_context=schema_context,
+            request_id=request_id,
+        )
+    except Exception:
+        logger.exception("ask_stream_failed")
+        yield sse_event("error", {"status": "EXECUTION_ERROR", "message": "execution_failed"})
+        yield sse_event("done", {"status": "EXECUTION_ERROR"})
+        return
+
+    status = state.get("status")
+    yield sse_event("sql", {"sql": state.get("sql")})
+
+    if status == "OK":
+        yield sse_event(
+            "rows",
+            {
+                "rows": _rows(state.get("rows") or ()) or [],
+                "truncated": bool(state.get("truncated")),
+            },
+        )
+    else:
+        reason = state.get("guard_reason") or state.get("last_error")
+        yield sse_event("error", {"status": status, "reason": reason})
+
+    yield sse_event(
+        "done",
+        {"status": status, "repairs": int(state.get("repair_count", 0))},
+    )
+
+
 @router.post(
     "/ask",
     dependencies=[
@@ -135,3 +182,28 @@ async def ask(
     if response.status in {"OK", "GUARD_REFUSED"}:
         await cache.set(cache_key, response.model_dump_json(), get_settings().cache_ttl_seconds)
     return response
+
+
+@router.post(
+    "/ask/stream",
+    dependencies=[
+        Depends(require_api_key),
+        Depends(bearer_scheme),
+        Depends(enforce_rate_limit),
+    ],
+)
+async def ask_stream(
+    payload: AskRequest,
+    request: Request,
+    llm: Annotated[LLMClient, Depends(get_llm)],
+    executor: Annotated[Executor, Depends(get_executor)],
+    schema_context: Annotated[str, Depends(get_schema_context)],
+) -> StreamingResponse:
+    return StreamingResponse(
+        stream_ask(payload, request, llm, executor, schema_context),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
