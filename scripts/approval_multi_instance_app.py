@@ -48,6 +48,14 @@ def build_app() -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/debug/executor/calls")
+    def executor_calls() -> dict[str, list[str]]:
+        return {"calls": list(app.state.executor.calls)}
+
+    @app.get("/debug/store")
+    def store() -> dict[str, str]:
+        return {"type": type(app.state.approval_store).__name__}
+
     app.include_router(agent_router)
     app.include_router(approval_router)
     return app

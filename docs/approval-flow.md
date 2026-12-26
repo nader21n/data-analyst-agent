@@ -75,7 +75,12 @@ docker run -d --name data-analyst-redis -p 6379:6379 redis:7
 .venv311\Scripts\python.exe scripts/approval_multi_instance_check.py
 ```
 
-It starts the app on 8001 and 8002, streams a heavy query on 8001, approves the same approval on 8002, and asserts the stream completes with `rows` + `done`.
+It starts the app on 8101 and 8102, streams a heavy query on 8101, and drives the approval from 8102. `--mode all` checks:
+- approve: stream completes with `rows` + `done`;
+- deny: stream completes with `denied` + `done` and no executor call;
+- double approve: second approve returns `409`.
+
+Expiry is covered by the Redis store unit test (`tests/test_approval_redis.py`) because Redis may delete the key after TTL and the endpoint then returns `404`/`410`.
 
 ## Tests
 

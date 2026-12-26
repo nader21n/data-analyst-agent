@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
@@ -13,8 +14,8 @@ BASE = {
     "ENV": "test",
     "API_KEYS": "test-key-1",
     "REDIS_URL": "redis://localhost:6379/15",
-    "APPROVAL_TTL_SECONDS": "300",
 }
+SQL = "SELECT country, COUNT(*) FROM countries GROUP BY country"
 
 
 def _parse_events(buffer: str) -> tuple[list[tuple[str, dict]], str]:
@@ -46,15 +47,11 @@ async def _wait_health(url: str) -> None:
     raise RuntimeError(f"health check failed: {url}")
 
 
-async def main() -> None:
-    redis_client = redis.asyncio.from_url(BASE["REDIS_URL"], decode_responses=True)
-    await redis_client.flushdb()
-    await redis_client.aclose()
-
+async def _start_instances(ttl_seconds: int) -> list[subprocess.Popen]:
     env = os.environ.copy()
     env.update(BASE)
-
-    processes = [
+    env["APPROVAL_TTL_SECONDS"] = str(ttl_seconds)
+    return [
         subprocess.Popen(
             [
                 sys.executable,
@@ -68,19 +65,43 @@ async def main() -> None:
             ],
             env=env,
         )
-        for port in (8001, 8002)
+        for port in (8101, 8102)
     ]
 
-    try:
-        await _wait_health("http://127.0.0.1:8001")
-        await _wait_health("http://127.0.0.1:8002")
 
+async def _stop_instances(processes: list[subprocess.Popen]) -> None:
+    for process in processes:
+        process.terminate()
+    for process in processes:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+async def _executor_calls(client: httpx.AsyncClient) -> list[str]:
+    response = await client.get("http://127.0.0.1:8101/debug/executor/calls")
+    response.raise_for_status()
+    return response.json()["calls"]
+
+
+async def _run_case(
+    mode: str,
+    ttl_seconds: int,
+) -> None:
+    redis_client = redis.asyncio.from_url(BASE["REDIS_URL"], decode_responses=True)
+    await redis_client.flushdb()
+
+    processes = await _start_instances(ttl_seconds)
+    try:
+        await _wait_health("http://127.0.0.1:8101")
+        await _wait_health("http://127.0.0.1:8102")
         events: list[tuple[str, dict]] = []
         buffer = ""
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=15) as client:
             request = client.build_request(
                 "POST",
-                "http://127.0.0.1:8001/ask/stream",
+                "http://127.0.0.1:8101/ask/stream",
                 json={"question": "aggregate"},
                 headers={"Authorization": "Bearer test-key-1"},
             )
@@ -90,31 +111,78 @@ async def main() -> None:
                     buffer += chunk
                     parsed, buffer = _parse_events(buffer)
                     events.extend(parsed)
-                    if events and events[-1][0] == "approval_required":
-                        approval_id = events[-1][1]["approval_id"]
-                        approve = await client.post(
-                            f"http://127.0.0.1:8002/approvals/{approval_id}/approve",
+                    if not events or events[-1][0] != "approval_required":
+                        continue
+
+                    approval_id = events[-1][1]["approval_id"]
+                    if mode == "deny":
+                        result = await client.post(
+                            f"http://127.0.0.1:8102/approvals/{approval_id}/deny",
                             headers={"Authorization": "Bearer test-key-1"},
                         )
-                        assert approve.status_code == 200, approve.text
+                        assert result.status_code == 200, result.text
+                    else:
+                        result = await client.post(
+                            f"http://127.0.0.1:8102/approvals/{approval_id}/approve",
+                            headers={"Authorization": "Bearer test-key-1"},
+                        )
+                        assert result.status_code == 200, result.text
                     if events and events[-1][0] == "done":
                         break
             finally:
                 await response.aclose()
 
+            calls = await _executor_calls(client)
+
+            if mode == "double_approve":
+                approval_id = next(
+                    data["approval_id"] for event, data in events if event == "approval_required"
+                )
+                duplicate = await client.post(
+                    f"http://127.0.0.1:8102/approvals/{approval_id}/approve",
+                    headers={"Authorization": "Bearer test-key-1"},
+                )
+                assert duplicate.status_code == 409, duplicate.text
+
         names = [event for event, _ in events]
-        assert names == ["start", "sql", "approval_required", "rows", "done"], names
-        assert events[3][1]["rows"] == [["1"]]
-        print("MULTI_INSTANCE_OK")
-        print(json.dumps({"events": names, "rows": events[3][1]["rows"]}, ensure_ascii=False))
+        if mode == "approve":
+            assert names == ["start", "sql", "approval_required", "rows", "done"], names
+            assert events[3][1]["rows"] == [["1"]]
+            assert calls == [SQL]
+        elif mode == "deny":
+            assert names == ["start", "sql", "approval_required", "denied", "done"], names
+            assert "rows" not in names
+            assert calls == []
+        elif mode == "expiry":
+            assert names == ["start", "sql", "approval_required", "approval_expired", "done"], names
+            assert "rows" not in names
+            assert calls == []
+        elif mode == "double_approve":
+            assert names == ["start", "sql", "approval_required", "rows", "done"], names
+            assert events[3][1]["rows"] == [["1"]]
+            assert calls == [SQL]
+        else:
+            raise AssertionError(f"unknown mode: {mode}")
+
+        print(f"MULTI_INSTANCE_{mode.upper()}_OK")
+        print(json.dumps({"mode": mode, "events": names, "calls": calls}, ensure_ascii=False))
     finally:
-        for process in processes:
-            process.terminate()
-        for process in processes:
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
+        await _stop_instances(processes)
+        await redis_client.aclose()
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--mode",
+        choices=("approve", "deny", "double_approve", "all"),
+        default="approve",
+    )
+    args = parser.parse_args()
+    modes = ("approve", "deny", "double_approve") if args.mode == "all" else (args.mode,)
+    for mode in modes:
+        ttl = 300
+        await _run_case(mode, ttl)
 
 
 if __name__ == "__main__":
