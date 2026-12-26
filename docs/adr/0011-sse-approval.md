@@ -1,7 +1,8 @@
 # ADR 0011: SSE Streaming and Human Approval for Heavy Queries
 
-- Status: Proposed
+- Status: Implemented
 - Date: 2026-12-25
+- Implemented: 2026-12-26
 - Deciders: Nader
 - Related: PR #16, `/ask`, SQL guard, executor
 
@@ -46,10 +47,7 @@ event: sql
 data: {"sql":"SELECT ..."}
 
 event: approval_required
-data: {"approval_id":"...","reason":"heavy_query","expires_in":300}
-
-event: approved
-data: {"approval_id":"..."}
+data: {"approval_id":"...","reason":"heavy_sql","expires_in":300}
 
 event: rows
 data: {"rows":[["..."]]}
@@ -58,7 +56,7 @@ event: done
 data: {"status":"OK"}
 ```
 
-Errors should be terminal events such as `error` followed by `done`, or a single `error` event with a terminal flag.
+A denied or expired approval emits a terminal `denied` or `approval_expired` event followed by `done`; no `approved` event is emitted in v1. The `rows`/done pair is the successful terminal outcome. Errors should be terminal events such as `error` followed by `done`, or a single `error` event with a terminal flag.
 
 ## Approval store
 
@@ -91,6 +89,15 @@ Errors should be terminal events such as `error` followed by `done`, or a single
 - Multi-instance deployments need Redis and a continuation strategy.
 - Heavy-query false positives/negatives must be monitored and tuned only through a new ADR/run, not silently.
 
+## Implementation status
+
+v1 is implemented on `feat/pr16-sse-approval`:
+
+- `POST /ask/stream` emits `start`, `sql`, `approval_required` for heavy SQL, then `rows` + `done`; denied/expired paths emit `denied`/`approval_expired` + `done` without execution.
+- `/approvals/{approval_id}/approve` and `/deny` use the existing bearer auth and an in-memory store.
+- `is_heavy_sql` uses `sqlglot` for joins, aggregates, `GROUP BY`, subqueries, unions, window functions, and SQL length.
+- Integration tests cover a real stream waiting for approval and resuming after approve/deny.
+
 ## Rollout
 
 1. Add ADR and approval store/tests.
@@ -98,3 +105,7 @@ Errors should be terminal events such as `error` followed by `done`, or a single
 3. Add heavy detection + approval pause/approve/deny.
 4. Add integration tests and docs/client example.
 5. CI green; PR review; human merge.
+
+## Multi-instance note
+
+The v1 approval store is in-memory and single-instance. Multi-instance deployments need a Redis-backed store with atomic approve/deny and TTL/expiry handling; the `ApprovalStore` protocol is the extension point. This limitation is documented in `docs/approval-flow.md`.
