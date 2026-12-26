@@ -81,7 +81,7 @@ def test_ask_passes_schema_context_to_llm() -> None:
     with TestClient(app) as test_client:
         response = test_client.post(
             "/ask",
-            json={"question": "countries"},
+            json={"question": "countries with schema"},
             headers={"Authorization": "Bearer test-key-1"},
         )
 

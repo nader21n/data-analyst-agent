@@ -66,6 +66,17 @@ The rule is intentionally conservative; a false positive means an extra approval
 - Do not log the SQL/question or secrets.
 - Multi-instance: set `APPROVAL_BACKEND=redis` with a shared Redis. The store is atomic via WATCH/MULTI/retry and uses Redis TTL/expiry. The `ApprovalStore` protocol is the extension point.
 
+## Real multi-instance check
+
+The repo includes a two-instance check using a real Redis and no Docker Compose file:
+
+```powershell
+docker run -d --name data-analyst-redis -p 6379:6379 redis:7
+.venv311\Scripts\python.exe scripts/approval_multi_instance_check.py
+```
+
+It starts the app on 8001 and 8002, streams a heavy query on 8001, approves the same approval on 8002, and asserts the stream completes with `rows` + `done`.
+
 ## Tests
 
 ```powershell
