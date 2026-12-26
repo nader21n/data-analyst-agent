@@ -8,6 +8,8 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Protocol
 
+from fastapi import HTTPException, Request
+
 
 class ApprovalStatus(StrEnum):
     pending = "pending"
@@ -159,3 +161,10 @@ class InMemoryApprovalStore:
             )
             self._items[approval_id] = resolved
             return resolved
+
+
+def get_approval_store(request: Request) -> ApprovalStore:
+    store = getattr(request.app.state, "approval_store", None)
+    if store is None:
+        raise HTTPException(status_code=503, detail="Approval store is unavailable")
+    return store

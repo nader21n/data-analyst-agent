@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 
 import redis.asyncio
 from app.agent.api import router as agent_router
+from app.approval_router import router as approval_router
+from app.approvals import InMemoryApprovalStore
 from app.auth import bearer_scheme, require_api_key
 from app.config import get_settings
 from app.db import close_readonly_pool, fetch_one
@@ -33,6 +35,9 @@ async def lifespan(app: FastAPI):
         else None
     )
     app.state.redis = redis_client
+    app.state.approval_store = InMemoryApprovalStore(
+        default_ttl_seconds=settings.approval_ttl_seconds
+    )
     app.state.rate_limiter = (
         RedisRateLimiter(
             redis_client,
@@ -83,6 +88,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 app = FastAPI(title="data-analyst-agent", version="0.1.0", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
 app.include_router(agent_router)
+app.include_router(approval_router)
 
 settings = get_settings()
 logger.info(
