@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 5
     rate_limit_window_seconds: int = 60
     cache_ttl_seconds: int = 300
+    approval_ttl_seconds: int = 300
 
     @field_validator("api_keys")
     @classmethod
@@ -86,6 +87,8 @@ class Settings(BaseSettings):
             raise ValueError("rate_limit_window_seconds must be greater than 0")
         if self.cache_ttl_seconds <= 0:
             raise ValueError("cache_ttl_seconds must be greater than 0")
+        if self.approval_ttl_seconds <= 0:
+            raise ValueError("approval_ttl_seconds must be greater than 0")
         return self
 
     @cached_property
