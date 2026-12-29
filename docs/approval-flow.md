@@ -57,6 +57,9 @@ The rule is intentionally conservative; a false positive means an extra approval
 - Approval is one-time: a second approve/deny returns an error, not a second execution.
 - Missing/expired/terminal approvals do not resume execution.
 - Default store: in-memory, single-instance. With `APPROVAL_BACKEND=redis`, `RedisApprovalStore` uses Redis hashes + TTL and WATCH/MULTI retry for atomic approve/deny.
+- Pending limits: `max_pending_approvals` (global) and `max_pending_approvals_per_key`. `/ask/stream` returns `429` + `Retry-After: 1` at entry when either limit is reached; if the limit is hit mid-stream, it emits `PENDING_APPROVALS` + `done` and does not execute.
+- `/ask` has no approval gate and is not subject to the pending-approval limit.
+- Concurrency cap: 2 for `/ask` and `/ask/stream`; excess returns `503` + `Retry-After: 1`. Heavy streams release the slot while waiting for approval.
 
 ## Security/operations
 
