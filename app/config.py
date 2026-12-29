@@ -47,6 +47,13 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 5
     rate_limit_window_seconds: int = 60
     cache_ttl_seconds: int = 300
+    approval_ttl_seconds: int = 300
+    approval_backend: Literal["memory", "redis"] = "memory"
+    max_concurrent_requests: int = 2
+    approval_slot_wait_seconds: float = 0.5
+    max_pending_approvals: int = 10
+    max_pending_approvals_per_key: int = 3
+    pending_cleanup_interval_seconds: float = 30.0
 
     @field_validator("api_keys")
     @classmethod
@@ -86,6 +93,20 @@ class Settings(BaseSettings):
             raise ValueError("rate_limit_window_seconds must be greater than 0")
         if self.cache_ttl_seconds <= 0:
             raise ValueError("cache_ttl_seconds must be greater than 0")
+        if self.approval_ttl_seconds <= 0:
+            raise ValueError("approval_ttl_seconds must be greater than 0")
+        if self.max_concurrent_requests <= 0:
+            raise ValueError("max_concurrent_requests must be greater than 0")
+        if self.approval_slot_wait_seconds < 0:
+            raise ValueError("approval_slot_wait_seconds must be non-negative")
+        if self.max_pending_approvals <= 0:
+            raise ValueError("max_pending_approvals must be greater than 0")
+        if self.max_pending_approvals_per_key <= 0:
+            raise ValueError("max_pending_approvals_per_key must be greater than 0")
+        if self.pending_cleanup_interval_seconds <= 0:
+            raise ValueError("pending_cleanup_interval_seconds must be greater than 0")
+        if self.approval_backend == "redis" and not self.redis_url:
+            raise ValueError("redis_url is required when approval_backend=redis")
         return self
 
     @cached_property

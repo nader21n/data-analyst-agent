@@ -63,6 +63,18 @@ curl.exe -i http://127.0.0.1:8000/protected/ping -H "Authorization: Bearer <YOUR
 
 Swagger UI: open `/docs`, click **Authorize**, and paste the key. The Bearer scheme is declared in `/openapi.json`.
 
+## Streaming and approval
+
+`POST /ask/stream` emits phase events (`start`, `sql`, `approval_required`, `rows`, `done`) instead of LLM tokens. Heavy SQL pauses before execution and returns an opaque `approval_id`; the client calls `POST /approvals/{approval_id}/approve` or `/deny` with the same bearer auth. Denied/expired streams do not execute.
+
+**Approval is a cost confirmation step, not authorization.** The same API key that requests the query can approve it. `POST /ask` has no approval gate and can execute after the SQL guard; `/ask/stream` only adds a pre-execution pause for heavy SQL. The security boundary is the SQL guard, read-only role, `READ ONLY` transaction, statement timeout, and row cap. Approval does not replace any of those.
+
+Approval records store normalized SQL, its SHA-256, the SHA-256 of the requesting principal/request id, and a question hash; they do not store the question text. On approve, the SQL hash is re-checked with constant-time comparison, the guard is re-run, and only SQL that passes the fresh guard is executed. If the hash or guard check fails, nothing executes.
+
+Privacy: pending SQL and hashes live in the store until TTL/expiry. If Redis is hosted by a third party (for example Upstash), that provider can see the stored SQL/hashes during the TTL.
+
+`/ask` and `/ask/stream` share a concurrency cap of 2. Heavy streams release the agent slot while waiting and reacquire it before execution. Pending approvals have configurable global/per-key limits and are canceled on disconnect/stream cancellation. The heavy detector flags 24/58 valid corpus queries (41.4%) and 2/18 dev gold SQLs (11.1%).
+
 ## Testing
 
 ```powershell

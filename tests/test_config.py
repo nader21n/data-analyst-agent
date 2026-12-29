@@ -90,3 +90,14 @@ def test_validation_error_does_not_echo_secrets(monkeypatch, tmp_path):
     text = str(exc_info.value)
     assert "abcdefghijklmnopqrst" not in text
     assert "dummy-pass-123" not in text
+
+
+def test_redis_backend_requires_redis_url(monkeypatch, tmp_path):
+    _isolate_env(monkeypatch, tmp_path)
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setenv("API_KEYS", "test-key")
+    monkeypatch.setenv("APPROVAL_BACKEND", "redis")
+    monkeypatch.delenv("REDIS_URL", raising=False)
+
+    with pytest.raises(ValidationError, match="redis_url"):
+        get_settings()
