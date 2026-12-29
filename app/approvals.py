@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -24,11 +25,17 @@ class ApprovalError(Exception):
         super().__init__(message or code)
 
 
+def sha256_hex(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
 @dataclass(frozen=True, kw_only=True)
 class ApprovalRequest:
     approval_id: str
-    question: str
     sql: str
+    sql_hash: str
+    requesting_principal_hash: str
+    question_hash: str
     status: ApprovalStatus = ApprovalStatus.pending
     created_at: datetime
     expires_at: datetime
@@ -50,7 +57,13 @@ def _ensure_aware(value: datetime) -> datetime:
 
 
 class ApprovalStore(Protocol):
-    async def create(self, question: str, sql: str, ttl_seconds: int) -> ApprovalRequest: ...
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int,
+    ) -> ApprovalRequest: ...
 
     async def get(self, approval_id: str) -> ApprovalRequest | None: ...
 
@@ -82,7 +95,11 @@ class InMemoryApprovalStore:
         self._lock = asyncio.Lock()
 
     async def create(
-        self, question: str, sql: str, ttl_seconds: int | None = None
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
     ) -> ApprovalRequest:
         if ttl_seconds is None:
             ttl_seconds = self._default_ttl_seconds
@@ -96,8 +113,10 @@ class InMemoryApprovalStore:
                 approval_id = secrets.token_urlsafe(24)
             request = ApprovalRequest(
                 approval_id=approval_id,
-                question=question,
                 sql=sql,
+                sql_hash=sha256_hex(sql),
+                requesting_principal_hash=requesting_principal_hash,
+                question_hash=question_hash,
                 created_at=now,
                 expires_at=now + timedelta(seconds=ttl_seconds),
             )
@@ -161,6 +180,38 @@ class InMemoryApprovalStore:
             )
             self._items[approval_id] = resolved
             return resolved
+
+    async def pending_count(self, requesting_principal_hash: str | None = None) -> int:
+        async with self._lock:
+            return sum(
+                1
+                for request in self._items.values()
+                if request.status is ApprovalStatus.pending
+                and (
+                    requesting_principal_hash is None
+                    or request.requesting_principal_hash == requesting_principal_hash
+                )
+            )
+
+    async def cancel(self, approval_id: str) -> bool:
+        async with self._lock:
+            request = self._items.get(approval_id)
+            if request is None or request.status is not ApprovalStatus.pending:
+                return False
+            del self._items[approval_id]
+            return True
+
+    async def cleanup_expired(self) -> int:
+        async with self._lock:
+            now = _ensure_aware(self._clock())
+            expired_ids = [
+                approval_id
+                for approval_id, request in self._items.items()
+                if request.status is ApprovalStatus.pending and now >= request.expires_at
+            ]
+            for approval_id in expired_ids:
+                del self._items[approval_id]
+            return len(expired_ids)
 
 
 def get_approval_store(request: Request) -> ApprovalStore:

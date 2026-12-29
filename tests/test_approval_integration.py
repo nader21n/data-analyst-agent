@@ -29,8 +29,19 @@ class AutoApproveStore:
     def __init__(self) -> None:
         self.store = InMemoryApprovalStore(default_ttl_seconds=60)
 
-    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
-        return await self.store.create(question, sql, ttl_seconds=60)
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
+    ):
+        return await self.store.create(
+            sql,
+            requesting_principal_hash,
+            question_hash,
+            ttl_seconds=ttl_seconds or 60,
+        )
 
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)
@@ -49,8 +60,19 @@ class DenyStore:
     def __init__(self) -> None:
         self.store = InMemoryApprovalStore(default_ttl_seconds=60)
 
-    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
-        return await self.store.create(question, sql, ttl_seconds=60)
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
+    ):
+        return await self.store.create(
+            sql,
+            requesting_principal_hash,
+            question_hash,
+            ttl_seconds=ttl_seconds or 60,
+        )
 
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)
@@ -164,8 +186,19 @@ class RedisAutoApproveStore:
     def __init__(self, redis: fakeredis.FakeRedis, ttl_seconds: int = 60) -> None:
         self.store = RedisApprovalStore(redis, default_ttl_seconds=ttl_seconds)
 
-    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
-        return await self.store.create(question, sql, ttl_seconds=60)
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
+    ):
+        return await self.store.create(
+            sql,
+            requesting_principal_hash,
+            question_hash,
+            ttl_seconds=ttl_seconds or 60,
+        )
 
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)

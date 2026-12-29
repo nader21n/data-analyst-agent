@@ -3,7 +3,7 @@ import json
 
 from app.agent.api import get_executor, get_llm, get_schema_context
 from app.agent.executor import ExecutionResult
-from app.approvals import InMemoryApprovalStore, get_approval_store
+from app.approvals import InMemoryApprovalStore, get_approval_store, sha256_hex
 from app.llm import FakeLLM
 from app.main import app
 from app.rate_limit import InMemoryRateLimiter, get_rate_limiter
@@ -26,8 +26,19 @@ class AutoApproveStore:
     def __init__(self) -> None:
         self.store = InMemoryApprovalStore(default_ttl_seconds=60)
 
-    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
-        return await self.store.create(question, sql, ttl_seconds=60)
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
+    ):
+        return await self.store.create(
+            sql,
+            requesting_principal_hash,
+            question_hash,
+            ttl_seconds=ttl_seconds or 60,
+        )
 
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)
@@ -46,8 +57,19 @@ class DenyStore:
     def __init__(self) -> None:
         self.store = InMemoryApprovalStore(default_ttl_seconds=60)
 
-    async def create(self, question: str, sql: str, ttl_seconds: int | None = None):
-        return await self.store.create(question, sql, ttl_seconds=60)
+    async def create(
+        self,
+        sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
+        ttl_seconds: int | None = None,
+    ):
+        return await self.store.create(
+            sql,
+            requesting_principal_hash,
+            question_hash,
+            ttl_seconds=ttl_seconds or 60,
+        )
 
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)
@@ -134,16 +156,16 @@ def test_approval_endpoints_approve_deny_and_conflict() -> None:
     store = InMemoryApprovalStore(default_ttl_seconds=60)
 
     async def setup() -> tuple[str, str]:
-        approved = await store.create("q1", "SELECT 1")
-        denied = await store.create("q2", "SELECT 2")
+        approved = await store.create("SELECT 1", sha256_hex("principal"), sha256_hex("q1"))
+        denied = await store.create("SELECT 2", sha256_hex("principal"), sha256_hex("q2"))
         return approved.approval_id, denied.approval_id
 
     with TestClient(app) as client:
 
         async def setup() -> tuple[str, str]:
             store = app.state.approval_store
-            approved = await store.create("q1", "SELECT 1")
-            denied = await store.create("q2", "SELECT 2")
+            approved = await store.create("SELECT 1", sha256_hex("principal"), sha256_hex("q1"))
+            denied = await store.create("SELECT 2", sha256_hex("principal"), sha256_hex("q2"))
             return approved.approval_id, denied.approval_id
 
         approved_id, denied_id = asyncio.run(setup())

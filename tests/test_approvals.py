@@ -2,7 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app.approvals import ApprovalError, ApprovalStatus, InMemoryApprovalStore
+from app.approvals import ApprovalError, ApprovalStatus, InMemoryApprovalStore, sha256_hex
 
 
 def _scenario():
@@ -10,7 +10,9 @@ def _scenario():
 
     async def run():
         store = InMemoryApprovalStore(default_ttl_seconds=60, clock=lambda: now)
-        created = await store.create("What is the total?", "SELECT 1")
+        created = await store.create(
+            "SELECT 1", sha256_hex("principal"), sha256_hex("What is the total?")
+        )
         assert created.status is ApprovalStatus.pending
         assert created.expires_at > created.created_at
 
@@ -33,7 +35,7 @@ def test_create_get_approve():
 def test_double_approve_fails():
     async def run():
         store = InMemoryApprovalStore(default_ttl_seconds=60)
-        created = await store.create("q", "select 1")
+        created = await store.create("select 1", sha256_hex("principal"), sha256_hex("q"))
         await store.approve(created.approval_id)
         with pytest.raises(ApprovalError) as exc:
             await store.approve(created.approval_id)
@@ -45,7 +47,7 @@ def test_double_approve_fails():
 def test_deny_blocks_approve():
     async def run():
         store = InMemoryApprovalStore(default_ttl_seconds=60)
-        created = await store.create("q", "select 1")
+        created = await store.create("select 1", sha256_hex("principal"), sha256_hex("q"))
         denied = await store.deny(created.approval_id)
         assert denied.status is ApprovalStatus.denied
 
@@ -61,7 +63,7 @@ def test_expired_cannot_approve():
 
     async def run():
         store = InMemoryApprovalStore(default_ttl_seconds=60, clock=lambda: now["value"])
-        created = await store.create("q", "select 1")
+        created = await store.create("select 1", sha256_hex("principal"), sha256_hex("q"))
 
         now["value"] += timedelta(seconds=61)
         with pytest.raises(ApprovalError) as exc:
@@ -90,6 +92,6 @@ def test_create_rejects_non_positive_ttl():
     async def run():
         store = InMemoryApprovalStore(default_ttl_seconds=60)
         with pytest.raises(ValueError):
-            await store.create("q", "select 1", ttl_seconds=0)
+            await store.create("select 1", sha256_hex("principal"), sha256_hex("q"), ttl_seconds=0)
 
     asyncio.run(run())

@@ -11,6 +11,7 @@ from app.approvals import (
     ApprovalError,
     ApprovalRequest,
     ApprovalStatus,
+    sha256_hex,
 )
 from redis.asyncio import Redis
 from redis.exceptions import WatchError
@@ -48,8 +49,10 @@ def _request_from_hash(
         raise ApprovalError("invalid_approval_record")
     return ApprovalRequest(
         approval_id=approval_id,
-        question=_field(data, "question") or "",
         sql=_field(data, "sql") or "",
+        sql_hash=_field(data, "sql_hash") or "",
+        requesting_principal_hash=_field(data, "requesting_principal_hash") or "",
+        question_hash=_field(data, "question_hash") or "",
         status=status,
         created_at=created_at,
         expires_at=expires_at,
@@ -77,8 +80,9 @@ class RedisApprovalStore:
 
     async def create(
         self,
-        question: str,
         sql: str,
+        requesting_principal_hash: str,
+        question_hash: str,
         ttl_seconds: int | None = None,
     ) -> ApprovalRequest:
         if ttl_seconds is None:
@@ -90,11 +94,14 @@ class RedisApprovalStore:
         expires_at = now + ttl_seconds
         approval_id = secrets.token_urlsafe(24)
         key = self._key(approval_id)
+        sql_hash = sha256_hex(sql)
         await self._redis.hset(
             key,
             mapping={
-                "question": question,
                 "sql": sql,
+                "sql_hash": sql_hash,
+                "requesting_principal_hash": requesting_principal_hash,
+                "question_hash": question_hash,
                 "status": ApprovalStatus.pending.value,
                 "created_at": str(now),
                 "expires_at": str(expires_at),
@@ -105,11 +112,51 @@ class RedisApprovalStore:
         await self._redis.pexpire(key, int(ttl_seconds * 1000))
         return ApprovalRequest(
             approval_id=approval_id,
-            question=question,
             sql=sql,
+            sql_hash=sql_hash,
+            requesting_principal_hash=requesting_principal_hash,
+            question_hash=question_hash,
             created_at=datetime.fromtimestamp(now, tz=UTC),
             expires_at=datetime.fromtimestamp(expires_at, tz=UTC),
         )
+
+    async def pending_count(self, requesting_principal_hash: str | None = None) -> int:
+        count = 0
+        async for key in self._redis.scan_iter(match=f"{_KEY_PREFIX}*"):
+            data = await self._redis.hgetall(key)
+            if data.get("status") != ApprovalStatus.pending.value:
+                continue
+            if (
+                requesting_principal_hash is not None
+                and data.get("requesting_principal_hash") != requesting_principal_hash
+            ):
+                continue
+            count += 1
+        return count
+
+    async def cancel(self, approval_id: str) -> bool:
+        key = self._key(approval_id)
+        data = await self._redis.hgetall(key)
+        if data.get("status") != ApprovalStatus.pending.value:
+            return False
+        await self._redis.delete(key)
+        return True
+
+    async def cleanup_expired(self) -> int:
+        now = time.time()
+        count = 0
+        async for key in self._redis.scan_iter(match=f"{_KEY_PREFIX}*"):
+            data = await self._redis.hgetall(key)
+            if data.get("status") != ApprovalStatus.pending.value:
+                continue
+            try:
+                expires_at = float(data.get("expires_at", "0"))
+            except ValueError:
+                continue
+            if now >= expires_at:
+                await self._redis.delete(key)
+                count += 1
+        return count
 
     async def get(self, approval_id: str) -> ApprovalRequest | None:
         return await self._load_expiring(approval_id)

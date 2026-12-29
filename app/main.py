@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import time
@@ -57,9 +58,25 @@ async def lifespan(app: FastAPI):
             window_seconds=settings.rate_limit_window_seconds,
         )
     )
+    app.state.agent_slots = asyncio.Semaphore(settings.max_concurrent_requests)
+
+    async def cleanup_loop() -> None:
+        while True:
+            try:
+                await app.state.approval_store.cleanup_expired()
+            except Exception:
+                logger.warning("approval cleanup failed", exc_info=True)
+            await asyncio.sleep(settings.pending_cleanup_interval_seconds)
+
+    cleanup_task = asyncio.create_task(cleanup_loop())
     try:
         yield
     finally:
+        cleanup_task.cancel()
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
         close_readonly_pool()
         if redis_client is not None:
             await redis_client.aclose()

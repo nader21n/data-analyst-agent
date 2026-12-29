@@ -4,7 +4,7 @@ import time
 import fakeredis.aioredis as fakeredis
 import pytest
 from app.approval_redis import RedisApprovalStore
-from app.approvals import ApprovalError, ApprovalStatus
+from app.approvals import ApprovalError, ApprovalStatus, sha256_hex
 
 
 def _run(coro):
@@ -20,7 +20,9 @@ def test_redis_store_lifecycle() -> None:
     _, store = _store()
 
     async def run():
-        created = await store.create("q", "SELECT 1", ttl_seconds=60)
+        created = await store.create(
+            "SELECT 1", sha256_hex("principal"), sha256_hex("q"), ttl_seconds=60
+        )
         assert created.status is ApprovalStatus.pending
 
         got = await store.get(created.approval_id)
@@ -39,7 +41,7 @@ def test_redis_approve_twice_fails() -> None:
     _, store = _store()
 
     async def run():
-        created = await store.create("q", "SELECT 1")
+        created = await store.create("SELECT 1", sha256_hex("principal"), sha256_hex("q"))
         await store.approve(created.approval_id)
         with pytest.raises(ApprovalError) as exc:
             await store.approve(created.approval_id)
@@ -52,7 +54,7 @@ def test_redis_deny_blocks_approve() -> None:
     _, store = _store()
 
     async def run():
-        created = await store.create("q", "SELECT 1")
+        created = await store.create("SELECT 1", sha256_hex("principal"), sha256_hex("q"))
         denied = await store.deny(created.approval_id)
         assert denied.status is ApprovalStatus.denied
         with pytest.raises(ApprovalError) as exc:
@@ -78,7 +80,9 @@ def test_redis_expiry() -> None:
     redis, store = _store(ttl_seconds=60)
 
     async def run():
-        created = await store.create("q", "SELECT 1", ttl_seconds=60)
+        created = await store.create(
+            "SELECT 1", sha256_hex("principal"), sha256_hex("q"), ttl_seconds=60
+        )
         keys = await redis.keys("approval:*")
         await redis.hset(keys[0], "expires_at", str(time.time() - 1))
         expired = await store.get(created.approval_id)
@@ -95,7 +99,7 @@ def test_redis_concurrent_approve_one_wins() -> None:
     _, store = _store()
 
     async def run():
-        created = await store.create("q", "SELECT 1")
+        created = await store.create("SELECT 1", sha256_hex("principal"), sha256_hex("q"))
         results = await asyncio.gather(
             store.approve(created.approval_id),
             store.approve(created.approval_id),

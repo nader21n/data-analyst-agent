@@ -58,21 +58,34 @@ data: {"status":"OK"}
 
 A denied or expired approval emits a terminal `denied` or `approval_expired` event followed by `done`; no `approved` event is emitted in v1. The `rows`/done pair is the successful terminal outcome. Errors should be terminal events such as `error` followed by `done`, or a single `error` event with a terminal flag.
 
+## Approval is cost confirmation, not authorization
+
+Approval is a **cost confirmation** step: the same API key that requests the query can approve it. It is **not a security boundary** and it does **not** authorize the caller. `POST /ask` has no approval gate and can execute after the SQL guard; `/ask/stream` only adds a pre-execution pause for heavy SQL.
+
+The security boundary is the existing stack: SQL guard, read-only database role, `READ ONLY` transaction, statement timeout, and row cap. Approval must not be described as replacing any of those.
+
+The approval record stores the normalized SQL, its SHA-256, the SHA-256 of the requesting principal/request id, and a question hash. It does **not** store the question text. On approve, the stored SQL hash is re-checked with constant-time comparison, the guard is re-run, and only SQL that passes the fresh guard is executed. If the hash or guard check fails, nothing executes.
+
+Privacy: pending SQL and hashes remain in the store until TTL/expiry. If Redis is hosted by a third party (for example Upstash), that provider can see the stored SQL/hashes during the TTL.
+
 ## Approval store
 
 - Approval id: `secrets.token_urlsafe(24)` or equivalent opaque value.
 - TTL: 300 seconds default, configurable.
 - States: `pending`, `approved`, `denied`, `expired`.
 - Approve/deny are idempotent-ish: second approve after terminal state returns an error, not a second execution.
-- Store the SQL/question needed to resume, but avoid logging secrets or sensitive values.
+- Store the SQL and hashes needed to resume, but avoid logging secrets or sensitive values; do not store the question text.
+- Pending approvals have configurable global/per-key limits; streams do not hold an agent slot while waiting. A canceled/disconnected stream cancels its pending approval.
 - Multi-instance: Redis-backed store plus pub/sub or polling; document the trade-off.
 
 ## Security/operational notes
 
-- Keep SQL guard before execution; approval is an additional gate, not a replacement.
+- Keep SQL guard before execution; approval is an additional cost gate, not a replacement.
+- Approval is not a security boundary: `/ask` has no approval gate, and the same API key can approve.
+- The security layers are the SQL guard, read-only role, `READ ONLY` transaction, statement timeout, and row cap.
 - Do not enable proxy response buffering for SSE; set `X-Accel-Buffering: no` where applicable.
 - Set server/proxy timeouts that allow a pending approval to wait up to the approval TTL.
-- Client disconnects should clean up pending state where possible.
+- Client disconnects clean up pending approvals; pending approvals have global/per-key limits.
 - Rate limiting applies per request/IP; long-lived streams need an explicit policy.
 
 ## Non-goals for v1
@@ -94,9 +107,11 @@ A denied or expired approval emits a terminal `denied` or `approval_expired` eve
 v1 is implemented on `feat/pr16-sse-approval`:
 
 - `POST /ask/stream` emits `start`, `sql`, `approval_required` for heavy SQL, then `rows` + `done`; denied/expired paths emit `denied`/`approval_expired` + `done` without execution.
-- `/approvals/{approval_id}/approve` and `/deny` use the existing bearer auth and an in-memory store.
-- `is_heavy_sql` uses `sqlglot` for joins, aggregates, `GROUP BY`, subqueries, unions, window functions, and SQL length.
-- Integration tests cover a real stream waiting for approval and resuming after approve/deny.
+- `/approvals/{approval_id}/approve` and `/deny` use the existing bearer auth, the PR #14 rate limiter, and an in-memory store by default (`APPROVAL_BACKEND=redis` for multi-instance).
+- Approvals store normalized SQL + SHA-256 + principal/request hash + question hash; no question text. Approve re-checks the hash and re-runs the guard before execution.
+- `is_heavy_sql` uses `sqlglot` for joins, aggregates, `GROUP BY`, subqueries, unions, window functions, and SQL length. On the 58-query valid corpus it flags 24/58 (41.4%); on the 18 dev gold SQLs it flags 2/18 (11.1%).
+- `/ask` and `/ask/stream` share a concurrency cap of 2. Heavy streams release the slot while waiting and reacquire before execution. Pending approvals have global/per-key limits and are canceled on disconnect/stream cancellation.
+- Integration tests cover approval binding/tamper for memory and Redis stores, fresh guard execution, pending limits, disconnect cancellation, concurrency cap, and cleanup.
 
 ## Rollout
 

@@ -2,12 +2,17 @@ from typing import Annotated
 
 from app.approvals import ApprovalError, ApprovalStore, get_approval_store
 from app.auth import bearer_scheme, require_api_key
+from app.rate_limit import enforce_rate_limit
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 router = APIRouter(
     prefix="/approvals",
     tags=["approvals"],
-    dependencies=[Depends(require_api_key), Depends(bearer_scheme)],
+    dependencies=[
+        Depends(require_api_key),
+        Depends(bearer_scheme),
+        Depends(enforce_rate_limit),
+    ],
 )
 
 
