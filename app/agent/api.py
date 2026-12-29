@@ -439,6 +439,19 @@ async def ask_stream(
     schema_context: Annotated[str, Depends(get_schema_context)],
     approval_store: Annotated[ApprovalStore, Depends(get_approval_store)],
 ) -> StreamingResponse:
+    authorization = request.headers.get("authorization", "")
+    principal_hash = sha256_hex(authorization.removeprefix("Bearer "))
+    total_pending, per_key_pending = await _pending_count(approval_store, principal_hash)
+    if (
+        total_pending >= get_settings().max_pending_approvals
+        or per_key_pending >= get_settings().max_pending_approvals_per_key
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail={"error": "pending_approvals_exceeded"},
+            headers={"Retry-After": "1"},
+        )
+
     slot = getattr(request.app.state, "agent_slots", None)
     if slot is None or not await _acquire_slot(request, slot):
         raise HTTPException(
