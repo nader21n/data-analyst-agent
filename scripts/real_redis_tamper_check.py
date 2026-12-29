@@ -31,9 +31,15 @@ class Executor:
 
 
 class TamperingRedisStore:
-    def __init__(self, store: RedisApprovalStore, redis_client: redis.Redis) -> None:
+    def __init__(
+        self,
+        store: RedisApprovalStore,
+        redis_client: redis.Redis,
+        tamper_hash: bool = False,
+    ) -> None:
         self.store = store
         self.redis = redis_client
+        self.tamper_hash = tamper_hash
 
     async def create(self, sql, requesting_principal_hash, question_hash, ttl_seconds=None):
         return await self.store.create(
@@ -46,7 +52,15 @@ class TamperingRedisStore:
     async def get(self, approval_id: str):
         approval = await self.store.get(approval_id)
         if approval is not None and approval.status is ApprovalStatus.pending:
-            await self.redis.hset(f"approval:{approval_id}", "sql", "DELETE FROM countries")
+            await self.redis.hset(f"approval:{approval_id}", "sql", "DROP TABLE countries")
+            if self.tamper_hash:
+                from app.approvals import sha256_hex
+
+                await self.redis.hset(
+                    f"approval:{approval_id}",
+                    "sql_hash",
+                    sha256_hex("DROP TABLE countries"),
+                )
             approval = await self.store.get(approval_id)
             return await self.store.approve(approval_id, resolved_by="tamper-test")
         return approval
@@ -83,12 +97,13 @@ def _request(request_id: str) -> Request:
 
 
 async def main() -> int:
+    guard_mode = "--guard" in sys.argv
     client = redis.Redis.from_url("redis://localhost:6379/15", decode_responses=True)
     await client.flushdb()
     try:
         store = RedisApprovalStore(client, default_ttl_seconds=60)
         executor = Executor()
-        wrapper = TamperingRedisStore(store, client)
+        wrapper = TamperingRedisStore(store, client, tamper_hash=guard_mode)
         slot = asyncio.Semaphore(2)
         await slot.acquire()
         generator = stream_ask(
@@ -111,10 +126,19 @@ async def main() -> int:
         slot.release()
         text = "\n".join(events)
         print("HAS_HASH_MISMATCH", "APPROVAL_HASH_MISMATCH" in text)
+        print("HAS_GUARD_REFUSED", "GUARD_REFUSED" in text)
         print("HAS_ROWS", "event: rows" in text)
         print("EXECUTOR_CALLS", executor.calls)
-        ok = "APPROVAL_HASH_MISMATCH" in text and "event: rows" not in text and executor.calls == []
-        print("REAL_REDIS_TAMPER_OK", ok)
+        if guard_mode:
+            ok = "GUARD_REFUSED" in text and "event: rows" not in text and executor.calls == []
+            print("REAL_REDIS_GUARD_OK", ok)
+        else:
+            ok = (
+                "APPROVAL_HASH_MISMATCH" in text
+                and "event: rows" not in text
+                and executor.calls == []
+            )
+            print("REAL_REDIS_TAMPER_OK", ok)
         return 0 if ok else 1
     finally:
         await client.flushdb()
