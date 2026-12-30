@@ -53,6 +53,10 @@ In production, send keys only over HTTPS. Rotate by changing `API_KEYS` and rede
 
 ## Architecture
 
+![data-analyst-agent architecture diagram](docs/architecture.svg)
+
+The diagram shows the request path: client -> FastAPI -> LangGraph -> SQL guard -> read-only Postgres, with optional approval and Redis for heavy queries.
+
 ```text
 Client (Swagger / SSE)
   |
