@@ -1,7 +1,7 @@
 import pytest
 from app.agent.api import get_executor, get_llm, get_schema_context
 from app.agent.executor import ExecutionResult
-from app.cache import get_cache
+from app.cache import NullCache, get_cache
 from app.llm import FakeLLM
 from app.main import app
 from app.rate_limit import InMemoryRateLimiter, get_rate_limiter
@@ -31,6 +31,7 @@ def client():
     app.dependency_overrides[get_schema_context] = lambda: "countries(id, name)"
     rate_limiter = InMemoryRateLimiter(limit=1000, window_seconds=60)
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
+    app.dependency_overrides[get_cache] = lambda: NullCache()
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
@@ -77,6 +78,7 @@ def test_ask_passes_schema_context_to_llm() -> None:
     app.dependency_overrides[get_schema_context] = lambda: "countries(id, name)"
     rate_limiter = InMemoryRateLimiter(limit=1000, window_seconds=60)
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
+    app.dependency_overrides[get_cache] = lambda: NullCache()
 
     with TestClient(app) as test_client:
         response = test_client.post(
